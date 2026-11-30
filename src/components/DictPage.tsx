@@ -8,14 +8,14 @@ import { Highlight } from './Highlight';
 
 /**
  * One two-column page of the dictionary, read from SQLite when it comes near.
- * `zoom` sets the page at a larger size (for the reading glass): every measurement
- * scales together, so lines break exactly as on the page beneath and type stays sharp.
+ * `zoom` is the type scale to set it at (default: the device's scale; the reading glass
+ * asks for more). Every measurement scales together, so lines break exactly as on the page beneath and type stays sharp.
  */
 export const DictPage = memo(function DictPage({
   page,
   folio,
   highlight,
-  zoom = 1,
+  zoom,
 }: {
   page: Page;
   folio: number;
@@ -23,7 +23,9 @@ export const DictPage = memo(function DictPage({
   zoom?: number;
 }) {
   const { db, index, layout } = useDictionary();
-  const styles = stylesFor(zoom);
+  const z = zoom ?? layout.scale; // the page's own type size unless the reading glass asks for more
+  const rel = z / layout.scale; // the layout was measured at layout.scale
+  const styles = stylesFor(z);
   // pages near the reader are prefetched, so this is usually filled on the very first frame
   const [entries, setEntries] = useState<Entry[] | null>(() => cachedEntries(page.from, page.to));
 
@@ -39,11 +41,11 @@ export const DictPage = memo(function DictPage({
   }, [db, page.from, page.to, entries, layout, folio]);
 
   const column = (from: number, to: number) => (
-    <View style={[styles.column, { width: layout.colWidth * zoom }]}>
+    <View style={[styles.column, { width: layout.colWidth * rel }]}>
       {entries?.slice(from - page.from, to - page.from).map((e) => (
         <View key={e.id}>
           {startsLetter(index, e.id) && <LetterHeading letter={e.word[0]} styles={styles} />}
-          <EntryText entry={e} highlighted={highlight === e.word} charWidth={layout.charWidth * zoom} styles={styles} />
+          <EntryText entry={e} highlighted={highlight === e.word} charWidth={layout.charWidth * rel} styles={styles} />
         </View>
       ))}
     </View>
@@ -52,17 +54,17 @@ export const DictPage = memo(function DictPage({
   return (
     <View style={styles.page}>
       <View style={styles.header}>
-        <Text style={styles.guide}>{index.words[page.from]}</Text>
-        <Text style={styles.guideMid}>{index.words[page.from][0].toUpperCase()}</Text>
-        <Text style={styles.guide}>{index.words[page.to - 1]}</Text>
+        <Text allowFontScaling={false} style={styles.guide}>{index.words[page.from]}</Text>
+        <Text allowFontScaling={false} style={styles.guideMid}>{index.words[page.from][0].toUpperCase()}</Text>
+        <Text allowFontScaling={false} style={styles.guide}>{index.words[page.to - 1]}</Text>
       </View>
       <View style={styles.rule} />
       <View style={styles.columns}>
         {column(page.from, page.mid)}
-        <View style={styles.columnRule} />
-        {column(page.mid, page.to)}
+        {layout.columns === 2 && <View style={styles.columnRule} />}
+        {layout.columns === 2 && column(page.mid, page.to)}
       </View>
-      <Text style={styles.folio}>{folio}</Text>
+      <Text allowFontScaling={false} style={styles.folio}>{folio}</Text>
     </View>
   );
 });
@@ -72,7 +74,7 @@ type Styles = ReturnType<typeof stylesFor>;
 function LetterHeading({ letter, styles }: { letter: string; styles: Styles }) {
   return (
     <View style={styles.heading}>
-      <Text style={styles.headingLetter}>{letter.toUpperCase()}</Text>
+      <Text allowFontScaling={false} style={styles.headingLetter}>{letter.toUpperCase()}</Text>
     </View>
   );
 }
@@ -86,7 +88,7 @@ function EntryText({ entry, highlighted, charWidth, styles }: { entry: Entry; hi
           <Highlight width={(entry.word.length + 1) * charWidth * 1.12} height={styles.text.lineHeight + 3} />
         </View>
       )}
-      <Text style={styles.text}>
+      <Text allowFontScaling={false} style={styles.text}>
         {entry.featured && <Text style={styles.fleuron}>❦ </Text>}
         <Text style={styles.head}>{entry.word}</Text>
         {!!entry.ipa && <Text style={styles.ipa}> {entry.ipa}</Text>}

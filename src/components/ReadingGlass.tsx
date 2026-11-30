@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Line } from 'react-native-svg';
 import { useDictionary } from '../lib/context';
 import { FRONT_PAGES } from '../lib/layout';
-import { GLASS_POWERS } from '../lib/settings';
+import { feelTick, GLASS_RANGE } from '../lib/settings';
 import { C, F } from '../theme';
 import { DictPage } from './DictPage';
 import { BookPage } from './PageContent';
@@ -24,7 +26,9 @@ const WOOD = ['#2a160b', '#6b3d1f', '#8a5430', '#5a3119', '#24130a'] as const;
  * the lens slides over the page. Every other touch, including on the lens itself, passes
  * through to the book, so pages turn exactly as they do without the glass.
  *
- * The brass knob on the rim steps through the glass's powers (1.5× to 3×).
+ * The knurled brass knob on the rim is a screw: circle a finger around it, clockwise for more
+ * power, anticlockwise for less, with a felt click every quarter step. While it turns, the
+ * lens scales what it already shows; on release it settles on the step and sets the type again.
  *
  * The lens doesn't stretch a picture of the page: it sets the same page again at the
  * glass's power and shows the part beneath its centre, so the magnified type is as crisp as the
@@ -50,10 +54,60 @@ export function ReadingGlass({
   const y = useSharedValue(height * 0.4);
   const start = useSharedValue({ x: 0, y: 0 });
   const shown = useSharedValue(0);
+  // `zoom` is the power the page is set at (crisp); `live` follows the knob as it turns
+  const live = useSharedValue(zoom);
+  const turned = useSharedValue(0); // the knob's own rotation, radians
+  const lastAngle = useSharedValue(0);
+  const [turning, setTurning] = useState<number | null>(null); // the step shown while the screw turns
 
   useEffect(() => {
     shown.set(withTiming(1, { duration: 260, easing: Easing.out(Easing.back(1.5)) }));
   }, [shown]);
+
+  useEffect(() => {
+    live.set(zoom);
+  }, [zoom, live]);
+
+  const detent = (z: number) => {
+    setTurning(z);
+    feelTick();
+  };
+  const settle = (z: number) => {
+    setTurning(null);
+    onZoom(z);
+  };
+
+  const screw = usePanGesture({
+    minDistance: 0,
+    hitSlop: 18,
+    onBegin: (e) => {
+      'worklet';
+      lastAngle.set(Math.atan2(e.y - KNOB / 2, e.x - KNOB / 2));
+    },
+    onUpdate: (e) => {
+      'worklet';
+      const a = Math.atan2(e.y - KNOB / 2, e.x - KNOB / 2);
+      let d = a - lastAngle.get();
+      if (d > Math.PI) d -= 2 * Math.PI; // the shorter way round
+      if (d < -Math.PI) d += 2 * Math.PI;
+      lastAngle.set(a);
+      const before = live.get();
+      const next = Math.min(GLASS_RANGE.max, Math.max(GLASS_RANGE.min, before + (d / (2 * Math.PI)) * TURN_POWER));
+      if (next === before) return; // at the end of its travel, the screw stops turning
+      turned.set(turned.get() + d);
+      live.set(next);
+      const step = GLASS_RANGE.step;
+      if (Math.round(next / step) !== Math.round(before / step)) scheduleOnRN(detent, Math.round(next / step) * step);
+    },
+    onFinalize: () => {
+      'worklet';
+      const snapped = Math.round(live.get() / GLASS_RANGE.step) * GLASS_RANGE.step;
+      live.set(withTiming(snapped, { duration: 120 }));
+      scheduleOnRN(settle, snapped);
+    },
+  });
+
+  const knob = useAnimatedStyle(() => ({ transform: [{ rotate: `${turned.get()}rad` }] }));
 
   const drag = usePanGesture({
     minDistance: 0,
@@ -74,8 +128,9 @@ export function ReadingGlass({
     transform: [{ translateX: x.get() - R }, { translateY: y.get() - R }, { scale: 0.6 + 0.4 * shown.get() }],
   }));
   // the enlarged page, slid so the point under the lens centre sits at the centre
+  // (between steps, the page set at `zoom` is scaled by live/zoom until the new setting is drawn)
   const view = useAnimatedStyle(() => ({
-    transform: [{ translateX: R - x.get() * zoom }, { translateY: R - y.get() * zoom }],
+    transform: [{ translateX: R - x.get() * live.get() }, { translateY: R - y.get() * live.get() }, { scale: live.get() / zoom }],
   }));
 
   const dict = layout.pages[k - FRONT_PAGES];
@@ -107,7 +162,7 @@ export function ReadingGlass({
         <Animated.View style={[styles.view, { width: width * zoom, height: height * zoom }, view]}>
           <Paper seed={k} />
           {dict ? (
-            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={zoom} />
+            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={layout.scale * zoom} />
           ) : (
             <View style={[styles.scaled, { width, height, transform: [{ scale: zoom }] }]}>
               <BookPage k={k} />
@@ -125,14 +180,32 @@ export function ReadingGlass({
         <View style={styles.rimBevel} />
       </View>
       <View style={styles.rivet} pointerEvents="none" />
-      <Pressable
-        style={styles.knob}
-        hitSlop={12}
-        onPress={() => onZoom(GLASS_POWERS[(GLASS_POWERS.indexOf(zoom) + 1) % GLASS_POWERS.length])}
-      >
-        <LinearGradient colors={[BRASS_LIGHT, BRASS, BRASS_DARK]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Text style={styles.knobText}>{zoom}×</Text>
-      </Pressable>
+      <GestureDetector gesture={screw}>
+        <View style={styles.knob}>
+          <LinearGradient colors={[BRASS_LIGHT, BRASS, BRASS_DARK]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+          {/* knurling that turns with the finger */}
+          <Animated.View style={[StyleSheet.absoluteFill, knob]}>
+            <Svg width={KNOB} height={KNOB}>
+              <Circle cx={KNOB / 2} cy={KNOB / 2} r={KNOB / 2 - 1.5} stroke={BRASS_DARK} strokeWidth={1.5} fill="none" />
+              {RIDGES.map((t) => (
+                <Line
+                  key={t}
+                  x1={KNOB / 2 + Math.cos(t) * (KNOB / 2 - 2)}
+                  y1={KNOB / 2 + Math.sin(t) * (KNOB / 2 - 2)}
+                  x2={KNOB / 2 + Math.cos(t) * (KNOB / 2 - 7)}
+                  y2={KNOB / 2 + Math.sin(t) * (KNOB / 2 - 7)}
+                  stroke={BRASS_DARK}
+                  strokeWidth={1.4}
+                />
+              ))}
+              <Line x1={KNOB / 2} y1={4} x2={KNOB / 2} y2={11} stroke="#2a1a08" strokeWidth={2.4} strokeLinecap="round" />
+            </Svg>
+          </Animated.View>
+          <Text allowFontScaling={false} style={styles.knobText}>
+            {turning ?? zoom}×
+          </Text>
+        </View>
+      </GestureDetector>
     </Animated.View>
   );
 }
@@ -141,6 +214,9 @@ const X0 = { x: 0, y: 0 };
 const X1 = { x: 1, y: 0 };
 const EDGE = R + (R + RIM) * Math.SQRT1_2; // where the rim meets a 45° line from the centre
 const GRIP = 66;
+const KNOB = 46;
+const TURN_POWER = 1.25; // one full turn of the screw adds this much power
+const RIDGES = Array.from({ length: 20 }, (_, i) => (i / 20) * 2 * Math.PI);
 const KNOB_AT = { x: R + (R + RIM / 2) * Math.SQRT1_2, y: R - (R + RIM / 2) * Math.SQRT1_2 };
 const HANDLE = 12 + 7 + GRIP + 7;
 // big enough to contain the hanging handle (iOS only delivers touches inside a parent's box);
@@ -152,7 +228,7 @@ const ring = (r: number) => ({ position: 'absolute' as const, left: R - r, top: 
 const styles = StyleSheet.create({
   glass: { position: 'absolute', left: 0, top: 0, width: BOX, height: BOX },
   lens: { ...ring(R), overflow: 'hidden', backgroundColor: C.paper },
-  view: { position: 'absolute', left: 0, top: 0 },
+  view: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
   scaled: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
   tint: { backgroundColor: 'rgba(255,236,190,0.07)' },
   edge: { ...ring(R), left: 0, top: 0, borderWidth: 12, borderColor: 'rgba(70,45,15,0.13)' },
@@ -215,19 +291,20 @@ const styles = StyleSheet.create({
   // knurled power knob on the rim, up and to the right
   knob: {
     position: 'absolute',
-    left: KNOB_AT.x - 17,
-    top: KNOB_AT.y - 17,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    left: KNOB_AT.x - KNOB / 2,
+    top: Math.max(0, KNOB_AT.y - KNOB / 2), // inside the glass's box, or iOS won't deliver the touch
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
     overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: BRASS_DARK,
-    borderStyle: 'dotted',
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 3,
+    shadowOffset: { width: 1, height: 2 },
     alignItems: 'center',
     justifyContent: 'center',
   },
-  knobText: { fontFamily: F.caps, fontSize: 11, color: '#2a1a08' },
+  knobText: { fontFamily: F.caps, fontSize: 11, color: '#2a1a08', marginTop: 6 },
   collar: { width: 16, height: 12, borderRadius: 3, overflow: 'hidden' },
   neck: { width: 9, height: 7, overflow: 'hidden' },
   grip: { width: 22, height: GRIP, borderRadius: 11, overflow: 'hidden' },

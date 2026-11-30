@@ -17,13 +17,13 @@ export function BookPage({ k, highlight }: { k: number; highlight?: string }) {
 function TitlePage() {
   return (
     <View style={[styles.page, styles.center]}>
-      <Text style={styles.titleSmall}>The</Text>
-      <Text style={styles.title}>Wordlore</Text>
-      <Text style={styles.titleSub}>An Old School Dictionary</Text>
-      <Text style={[styles.fleuron, { marginVertical: 28 }]}>❦</Text>
-      <Text style={styles.titleNote}>Being a collection of words{'\n'}that carry their stories with them</Text>
-      <Text style={styles.titleImprint}>MMXXVI</Text>
-      <Text style={styles.hint}>draw the page aside to begin  →</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.titleSmall}>The</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.title}>Wordlore</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.titleSub}>An Old School Dictionary</Text>
+      <Text maxFontSizeMultiplier={1.25} style={[styles.fleuron, { marginVertical: 28 }]}>❦</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.titleNote}>Being a collection of words{'\n'}that carry their stories with them</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.titleImprint}>MMXXVI</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.hint}>draw the page aside to begin  →</Text>
     </View>
   );
 }
@@ -32,16 +32,16 @@ function Colophon({ number }: { number: number }) {
   const { index } = useDictionary();
   return (
     <View style={[styles.page, styles.center]}>
-      <Text style={styles.prefaceTitle}>Colophon</Text>
-      <Text style={[styles.fleuron, { marginVertical: 16 }]}>❦</Text>
-      <Text style={styles.colophon}>
+      <Text maxFontSizeMultiplier={1.25} style={styles.prefaceTitle}>Colophon</Text>
+      <Text maxFontSizeMultiplier={1.25} style={[styles.fleuron, { marginVertical: 16 }]}>❦</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.colophon}>
         This volume holds {index.words.length.toLocaleString('en')} words.{'\n\n'}
         Definitions and origins are drawn from Wiktionary, the free dictionary, by way of kaikki.org, and are shared
         under the Creative Commons Attribution-ShareAlike licence (CC BY-SA 4.0).{'\n\n'}
         The choice of words follows the FrequencyWords lists of Hermit Dave (CC BY-SA 4.0).{'\n\n'}
         The sounds of turning leaves were recorded by Kenney Vleugels and given to the public domain (CC0).
       </Text>
-      <Text style={styles.folio}>{number}</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.folio}>{number}</Text>
     </View>
   );
 }
@@ -59,16 +59,16 @@ const HOW_TO: [string, string][] = [
 function Preface({ number }: { number: number }) {
   return (
     <View style={styles.page}>
-      <Text style={styles.prefaceTitle}>How to Use This Book</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.prefaceTitle}>How to Use This Book</Text>
       <View style={styles.rule} />
       {HOW_TO.map(([what, how]) => (
         <Text key={what} style={styles.howTo}>
-          <Text style={styles.howToHead}>{what}: </Text>
+          <Text maxFontSizeMultiplier={1.25} style={styles.howToHead}>{what}: </Text>
           {how}
         </Text>
       ))}
-      <Text style={[styles.fleuron, { marginTop: 10 }]}>❦</Text>
-      <Text style={styles.folio}>{number}</Text>
+      <Text maxFontSizeMultiplier={1.25} style={[styles.fleuron, { marginTop: 10 }]}>❦</Text>
+      <Text maxFontSizeMultiplier={1.25} style={styles.folio}>{number}</Text>
     </View>
   );
 }

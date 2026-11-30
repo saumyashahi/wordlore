@@ -23,22 +23,22 @@ export function SeekRail({
   return (
     <View style={styles.rail}>
       <View style={styles.header}>
-        <Text style={styles.seeking}>seeking</Text>
-        <Text style={styles.trail}>{trail}</Text>
-        <Text style={styles.count}>
+        <Text allowFontScaling={false} style={styles.seeking}>seeking</Text>
+        <Text allowFontScaling={false} style={styles.trail}>{trail}</Text>
+        <Text allowFontScaling={false} style={styles.count}>
           {count === 1 ? 'one word' : `${count.toLocaleString('en')} words`}
         </Text>
         <Pressable onPress={onBack} hitSlop={10} style={styles.icon}>
-          <Text style={styles.iconText}>⌫</Text>
+          <Text allowFontScaling={false} style={styles.iconText}>⌫</Text>
         </Pressable>
         <Pressable onPress={onClose} hitSlop={10} style={styles.icon}>
-          <Text style={styles.iconText}>✕</Text>
+          <Text allowFontScaling={false} style={styles.iconText}>✕</Text>
         </Pressable>
       </View>
       <View style={styles.letters}>
         {letters.map((c) => (
           <Pressable key={c} onPress={() => onLetter(c)} style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]} hitSlop={2}>
-            <Text style={styles.tileText}>{c}</Text>
+            <Text allowFontScaling={false} style={styles.tileText}>{c}</Text>
           </Pressable>
         ))}
         {letters.length === 0 && <Text style={styles.done}>that is as far as this word goes</Text>}

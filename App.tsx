@@ -16,7 +16,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Circle, Line } from 'react-native-svg';
 import { findWord, loadEntries, loadIndex, nextLetters, prefixRange, type Index } from './src/lib/dictionary';
 import { DictionaryContext } from './src/lib/context';
-import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, type Layout } from './src/lib/layout';
+import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, typeScale, type Layout } from './src/lib/layout';
 import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
 import { preloadSounds } from './src/lib/sound';
 import { applySettings, feelSuccess, loadSettings, type Settings } from './src/lib/settings';
@@ -81,9 +81,13 @@ function useBookSize() {
 function Loader() {
   const db = useSQLiteContext();
   const { width, height } = useBookSize();
+  const { width: screenW, fontScale } = useWindowDimensions();
+  const scale = typeScale(screenW, fontScale);
   const [index, setIndex] = useState<Index | null>(null);
   const [sample, setSample] = useState<string | null>(null);
-  const [charsPerLine, setCharsPerLine] = useState<number | null>(null);
+  // measured per type scale: if the reader changes their iOS text size, the book is set again
+  const [measured, setMeasured] = useState<{ scale: number; charsPerLine: number } | null>(null);
+  const charsPerLine = measured?.scale === scale ? measured.charsPerLine : null;
   const [bookmark, setBookmark] = useState<Bookmark | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
 
@@ -102,17 +106,19 @@ function Loader() {
   }, [db]);
 
   const layout = useMemo(
-    () => (index && charsPerLine ? paginate(index, width, height, charsPerLine) : null),
-    [index, charsPerLine, width, height],
+    () => (index && charsPerLine ? paginate(index, width, height, charsPerLine, scale) : null),
+    [index, charsPerLine, width, height, scale],
   );
 
   if (!layout || !index || !bookmark || !settings) {
     return sample ? (
       <Text
-        style={[ENTRY_TEXT, styles.measure, { width: columnWidth(width) }]}
+        key={scale}
+        allowFontScaling={false}
+        style={[ENTRY_TEXT, { fontSize: ENTRY_TEXT.fontSize * scale, lineHeight: ENTRY_TEXT.lineHeight * scale }, styles.measure, { width: columnWidth(width, scale) }]}
         onTextLayout={(e) => {
           const lines = e.nativeEvent.lines.slice(0, -1); // the last line is partial
-          if (lines.length) setCharsPerLine(lines.reduce((n, l) => n + l.text.length, 0) / lines.length);
+          if (lines.length) setMeasured({ scale, charsPerLine: lines.reduce((n, l) => n + l.text.length, 0) / lines.length });
         }}
       >
         {sample}
@@ -332,11 +338,11 @@ const BottomBar = memo(function BottomBar({
           <Circle cx={12} cy={12} r={8.5} stroke={C.gold} strokeWidth={2.2} fill="rgba(201,162,74,0.12)" />
           <Line x1={18.5} y1={18.5} x2={27} y2={27} stroke={C.gold} strokeWidth={3.2} strokeLinecap="round" />
         </Svg>
-        <Text style={styles.glassLabel}>seek</Text>
+        <Text allowFontScaling={false} style={styles.glassLabel}>seek</Text>
       </Pressable>
       <Pressable onPress={() => onSettings(true)} style={styles.glass} hitSlop={12}>
-        <Text style={styles.prefsIcon}>❧</Text>
-        <Text style={styles.glassLabel}>settings</Text>
+        <Text allowFontScaling={false} style={styles.prefsIcon}>❧</Text>
+        <Text allowFontScaling={false} style={styles.glassLabel}>settings</Text>
       </Pressable>
       <Pressable onPress={() => onGlass((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
         <Svg width={34} height={34} viewBox="0 0 34 34">
