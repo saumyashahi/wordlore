@@ -1,26 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { IMFellEnglish_400Regular, IMFellEnglish_400Regular_Italic } from '@expo-google-fonts/im-fell-english';
 import { IMFellEnglishSC_400Regular } from '@expo-google-fonts/im-fell-english-sc';
 import { Caveat_500Medium } from '@expo-google-fonts/caveat';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { WORDS, type Entry } from './src/data/words';
-import { buildPages, findWord, pageForTab } from './src/lib/pages';
-import { loadBook, saveAddenda, saveBookmark } from './src/lib/storage';
-import { lookupWord } from './src/lib/lookup';
+import { firstOfLetter, findWord, loadEntries, loadIndex, type Index } from './src/lib/dictionary';
+import { DictionaryContext } from './src/lib/context';
+import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, type Layout } from './src/lib/layout';
+import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
 import { preloadSounds } from './src/lib/sound';
 import { Book, type BookHandle } from './src/components/Book';
 import { Cover } from './src/components/Cover';
+import { ENTRY_TEXT } from './src/components/DictPage';
 import { Ribbon } from './src/components/Ribbon';
 import { SearchSlip, type SearchOutcome } from './src/components/SearchSlip';
 import { ThumbIndex } from './src/components/ThumbIndex';
 import { C, F } from './src/theme';
+
+// bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
+const DB_NAME = 'wordlore-dictionary-1.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -29,12 +34,8 @@ export default function App() {
     IMFellEnglishSC_400Regular,
     Caveat_500Medium,
   });
-  const [saved, setSaved] = useState<{ bookmark: number; addenda: Entry[] } | null>(null);
 
-  useEffect(() => {
-    preloadSounds();
-    loadBook().then(setSaved);
-  }, []);
+  useEffect(() => preloadSounds(), []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -42,7 +43,13 @@ export default function App() {
         <StatusBar style="light" />
         <View style={styles.desk}>
           <LinearGradient colors={[C.deskLight, C.desk]} style={StyleSheet.absoluteFill} />
-          {fontsLoaded && saved && <Library initial={saved} />}
+          {fontsLoaded && (
+            <Suspense fallback={null}>
+              <SQLiteProvider databaseName={DB_NAME} assetSource={{ assetId: require('./assets/dictionary.db') }} useSuspense>
+                <Loader />
+              </SQLiteProvider>
+            </Suspense>
+          )}
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -53,16 +60,81 @@ const SPINE = 10;
 const FORE_EDGE = 20;
 const BELOW = 92;
 
-function Library({ initial }: { initial: { bookmark: number; addenda: Entry[] } }) {
+function useBookSize() {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
-  const width = screenW - SPINE - FORE_EDGE;
-  const height = screenH - insets.top - insets.bottom - BELOW - 12;
+  return { width: screenW - SPINE - FORE_EDGE, height: screenH - insets.top - insets.bottom - BELOW - 12 };
+}
+
+/** Reads the headword index, measures how the type sets on this screen, then lays out the book. */
+function Loader() {
+  const db = useSQLiteContext();
+  const { width, height } = useBookSize();
+  const [index, setIndex] = useState<Index | null>(null);
+  const [sample, setSample] = useState<string | null>(null);
+  const [charsPerLine, setCharsPerLine] = useState<number | null>(null);
+  const [bookmark, setBookmark] = useState<Bookmark | null>(null);
+
+  useEffect(() => {
+    loadIndex(db).then(setIndex);
+    loadBookmark().then(setBookmark);
+    // real entries from mid-alphabet make a representative sample for measuring line length
+    loadEntries(db, 9000, 9040).then((es) =>
+      setSample(
+        es
+          .map((e) => [e.word, e.ipa, ...e.body.flatMap(([pos, ss]) => [pos, ...ss.map((s, i) => `${i + 1}. ${s}`)]), e.ety && `[${e.ety}]`].filter(Boolean).join(' '))
+          .join(' '),
+      ),
+    );
+  }, [db]);
+
+  const layout = useMemo(
+    () => (index && charsPerLine ? paginate(index, width, height, charsPerLine) : null),
+    [index, charsPerLine, width, height],
+  );
+
+  if (!layout || !index || !bookmark) {
+    return sample ? (
+      <Text
+        style={[ENTRY_TEXT, styles.measure, { width: columnWidth(width) }]}
+        onTextLayout={(e) => {
+          const lines = e.nativeEvent.lines.slice(0, -1); // the last line is partial
+          if (lines.length) setCharsPerLine(lines.reduce((n, l) => n + l.text.length, 0) / lines.length);
+        }}
+      >
+        {sample}
+      </Text>
+    ) : null;
+  }
+  return (
+    <DictionaryContext.Provider value={{ db, index, layout }}>
+      <Library index={index} layout={layout} savedBookmark={bookmark} width={width} height={height} />
+    </DictionaryContext.Provider>
+  );
+}
+
+function Library({
+  index,
+  layout,
+  savedBookmark,
+  width,
+  height,
+}: {
+  index: Index;
+  layout: Layout;
+  savedBookmark: Bookmark;
+  width: number;
+  height: number;
+}) {
+  const insets = useSafeAreaInsets();
+  const count = FRONT_PAGES + layout.pages.length + 1; // + colophon
+  const toPage = useCallback(
+    (b: Bookmark) => ('entry' in b ? pageOfEntry(layout, b.entry) : Math.min(b.front, count - 1)),
+    [layout, count],
+  );
 
   const book = useRef<BookHandle>(null);
-  const [addenda, setAddenda] = useState(initial.addenda);
-  const pages = useMemo(() => buildPages(WORDS, addenda), [addenda]);
-  const [bookmark, setBookmark] = useState(Math.min(initial.bookmark, pages.length - 1));
+  const [bookmark, setBookmark] = useState(() => toPage(savedBookmark));
   const [current, setCurrent] = useState(bookmark);
   const [highlight, setHighlight] = useState<{ word: string; page: number } | null>(null);
   const [coverShut, setCoverShut] = useState(true);
@@ -73,35 +145,26 @@ function Library({ initial }: { initial: { bookmark: number; addenda: Entry[] } 
     setHighlight((h) => (h && h.page !== page ? null : h));
   }, []);
 
-  // after a fetched word is bound into the Addenda, wait for the new page to exist before turning to it
   useEffect(() => {
     if (highlight) book.current?.goTo(highlight.page);
   }, [highlight]);
 
-  const seek = async (word: string): Promise<SearchOutcome> => {
-    let page = findWord(pages, word);
-    if (page < 0) {
-      let entry: Entry | null;
-      try {
-        entry = await lookupWord(word);
-      } catch {
-        return 'offline';
-      }
-      if (!entry) return 'missing';
-      const known = entry.word.toLowerCase();
-      const next = addenda.some((e) => e.word.toLowerCase() === known) ? addenda : [...addenda, entry];
-      setAddenda(next);
-      saveAddenda(next);
-      page = findWord(buildPages(WORDS, next), known);
-      word = known;
+  const seek = async (query: string): Promise<SearchOutcome> => {
+    const { id, exact } = findWord(index, query);
+    const page = pageOfEntry(layout, id);
+    if (exact) {
+      setHighlight({ word: index.words[id], page });
+      return 'found';
     }
-    setHighlight({ word, page });
-    return 'found';
+    setTimeout(() => book.current?.goTo(page), 1400); // after the slip has said so and closed
+    return 'nearby';
   };
 
   const layBookmark = () => {
+    const dict = layout.pages[current - FRONT_PAGES];
+    const mark: Bookmark = dict ? { entry: dict.from } : { front: current };
     setBookmark(current);
-    saveBookmark(current);
+    saveBookmark(mark);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -109,8 +172,8 @@ function Library({ initial }: { initial: { bookmark: number; addenda: Entry[] } 
     <View style={{ flex: 1, paddingTop: insets.top + 12 }}>
       <View style={{ marginLeft: SPINE, width, height }}>
         <View style={[styles.spine, { height }]} />
-        <Book ref={book} pages={pages} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} />
-        <ThumbIndex height={height} onTab={(g) => book.current?.goTo(pageForTab(pages, g))} />
+        <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} />
+        <ThumbIndex height={height} onTab={(g) => book.current?.goTo(pageOfEntry(layout, firstOfLetter(index, g[0])))} />
         <Ribbon
           bookHeight={height}
           right={40}
@@ -139,6 +202,7 @@ function Library({ initial }: { initial: { bookmark: number; addenda: Entry[] } 
 
 const styles = StyleSheet.create({
   desk: { flex: 1, backgroundColor: C.desk },
+  measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   spine: {
     position: 'absolute',
     left: -SPINE,

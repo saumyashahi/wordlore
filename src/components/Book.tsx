@@ -12,17 +12,16 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import type { PageModel } from '../lib/pages';
 import { play } from '../lib/sound';
 import { C } from '../theme';
 import { Paper } from './Paper';
-import { PageContent } from './PageContent';
+import { BookPage } from './PageContent';
 
 export type BookHandle = { goTo: (page: number) => void };
 
 type Props = {
   ref?: Ref<BookHandle>;
-  pages: PageModel[];
+  count: number;
   initialPage: number;
   width: number;
   height: number;
@@ -38,8 +37,8 @@ const MAX_RIFFLE = 7; // longest visible riffle; farther jumps skip ahead first
  * value `pos` says how far through the book we are: leaf k is flat while pos <= k,
  * fully turned at pos >= k + 1, and mid-turn in between.
  */
-export function Book({ ref, pages, initialPage, width, height, highlight, onSettle }: Props) {
-  const last = pages.length - 1;
+export function Book({ ref, count, initialPage, width, height, highlight, onSettle }: Props) {
+  const last = count - 1;
   const pos = useSharedValue(initialPage);
   const base = useSharedValue(initialPage);
   const [index, setIndex] = useState(initialPage);
@@ -128,7 +127,7 @@ export function Book({ ref, pages, initialPage, width, height, highlight, onSett
         <View style={[styles.stack, { height: height - 2, top: 2, right: -2.5 }]} />
         {rendered.map((k) => (
           <Leaf key={k} k={k} pos={pos} width={width} height={height}>
-            <PageContent page={pages[k]} number={k + 1} highlight={highlight?.page === k ? highlight.word : undefined} />
+            <BookPage k={k} highlight={highlight?.page === k ? highlight.word : undefined} />
           </Leaf>
         ))}
       </View>

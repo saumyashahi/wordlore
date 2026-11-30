@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { TAB_GROUPS } from '../lib/pages';
 import { C, F } from '../theme';
+
+export const TAB_GROUPS = ['AB', 'CD', 'EF', 'GH', 'IJ', 'KL', 'MN', 'OP', 'QR', 'ST', 'UV', 'WX', 'YZ'];
 
 /** Half-moon notches cut into the fore-edge, one per pair of letters. */
 export function ThumbIndex({ height, onTab }: { height: number; onTab: (group: string) => void }) {

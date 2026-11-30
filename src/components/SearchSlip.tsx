@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, St
 import { C, F } from '../theme';
 import { Paper } from './Paper';
 
-export type SearchOutcome = 'found' | 'missing' | 'offline';
+export type SearchOutcome = 'found' | 'nearby';
 
 /** A torn slip of paper for seeking a word: the secondary way in. */
 export function SearchSlip({
@@ -25,13 +25,14 @@ export function SearchSlip({
     setBusy(true);
     setNote(null);
     const outcome = await onSeek(word);
-    setBusy(false);
-    if (outcome === 'found') {
-      setText('');
-      onClose();
-    } else {
-      setNote(outcome === 'missing' ? 'Not in this volume, nor any I can reach.' : 'The library is unreachable. Are you offline?');
+    if (outcome === 'nearby') {
+      setNote('Not in this volume. Turning to where it would be…');
+      await new Promise((r) => setTimeout(r, 1300));
     }
+    setBusy(false);
+    setNote(null);
+    setText('');
+    onClose();
   };
 
   return (
@@ -55,7 +56,7 @@ export function SearchSlip({
               selectionColor={C.rubric}
             />
             <View style={styles.row}>
-              {busy ? <ActivityIndicator color={C.rubric} /> : <Text style={styles.note}>{note ?? ' '}</Text>}
+              {note ? <Text style={styles.note}>{note}</Text> : busy ? <ActivityIndicator color={C.rubric} /> : null}
             </View>
           </Pressable>
         </KeyboardAvoidingView>
