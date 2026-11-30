@@ -136,11 +136,13 @@ def choose_senses(word, by_pos):
 
 def main(dump, freq_path, featured_path, out_path):
     wanted = set()
+    rank = {}  # word -> position in the frequency list (0 = most common)
     with open(freq_path, encoding='utf-8') as f:
         for line in f:
             w = line.split(' ', 1)[0]
             if WORD_RE.match(w):
                 wanted.add(w)
+                rank.setdefault(w, len(rank))
     featured = {e['word']: e for e in json.load(open(featured_path, encoding='utf-8'))}
     wanted |= set(featured)
 
@@ -178,7 +180,8 @@ def main(dump, freq_path, featured_path, out_path):
     db.execute('PRAGMA page_size = 4096')
     db.execute(
         'CREATE TABLE entries (id INTEGER PRIMARY KEY, word TEXT NOT NULL, ipa TEXT, body TEXT NOT NULL,'
-        ' ety TEXT, example TEXT, featured INTEGER NOT NULL DEFAULT 0, len INTEGER NOT NULL)'
+        ' ety TEXT, example TEXT, featured INTEGER NOT NULL DEFAULT 0, len INTEGER NOT NULL,'
+        ' rank INTEGER NOT NULL)'
     )
     rows = []
     for i, w in enumerate(sorted(words)):
@@ -187,8 +190,10 @@ def main(dump, freq_path, featured_path, out_path):
         # characters as rendered on the page; the app uses this to paginate without measuring
         text_len = len(w) + len(e['ipa'] or '') + sum(len(p) + sum(len(s) + 4 for s in ss) for p, ss in e['pos'])
         text_len += len(e['ety'] or '') + len(e.get('example') or '')
-        rows.append((i, w, e['ipa'], body, e['ety'], e.get('example'), e.get('featured', 0), text_len))
-    db.executemany('INSERT INTO entries VALUES (?,?,?,?,?,?,?,?)', rows)
+        # story words aren't common, but deserve to surface in suggestions
+        r = rank.get(w, 60000) if not e.get('featured') else min(rank.get(w, 8000), 8000)
+        rows.append((i, w, e['ipa'], body, e['ety'], e.get('example'), e.get('featured', 0), text_len, r))
+    db.executemany('INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?)', rows)
     db.execute('CREATE UNIQUE INDEX entries_word ON entries(word)')
     db.commit()
     db.execute('VACUUM')

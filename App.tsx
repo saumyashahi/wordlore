@@ -31,7 +31,7 @@ import { SeekRail } from './src/components/SeekRail';
 import { C, F } from './src/theme';
 
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
-const DB_NAME = 'wordlore-dictionary-2.db';
+const DB_NAME = 'wordlore-dictionary-3.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
