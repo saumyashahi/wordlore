@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -19,7 +19,7 @@ import { DictionaryContext } from './src/lib/context';
 import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, type Layout } from './src/lib/layout';
 import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
 import { preloadSounds } from './src/lib/sound';
-import { feelSuccess, loadSettings, type Settings } from './src/lib/settings';
+import { applySettings, feelSuccess, loadSettings, type Settings } from './src/lib/settings';
 import { SettingsCard } from './src/components/SettingsCard';
 import { Book, type BookHandle } from './src/components/Book';
 import { Cover } from './src/components/Cover';
@@ -29,6 +29,7 @@ import { SearchSlip, type SearchOutcome } from './src/components/SearchSlip';
 import { ThumbIndex } from './src/components/ThumbIndex';
 import { SeekRail } from './src/components/SeekRail';
 import { ReadingGlass } from './src/components/ReadingGlass';
+import { GuideTour, type TourTargets } from './src/components/GuideTour';
 import { C, F } from './src/theme';
 
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
@@ -141,6 +142,7 @@ function Library({
   height: number;
 }) {
   const insets = useSafeAreaInsets();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const count = FRONT_PAGES + layout.pages.length + 1; // + colophon
   const toPage = useCallback(
     (b: Bookmark) => ('entry' in b ? pageOfEntry(layout, b.entry) : Math.min(b.front, count - 1)),
@@ -159,7 +161,9 @@ function Library({
   const [settings, setSettings] = useState(savedSettings);
   const [tuning, setTuning] = useState(false);
   const [magnifying, setMagnifying] = useState(false);
+  const [touring, setTouring] = useState(false);
 
+  // callbacks stay identical across page turns, so memoized controls don't redraw
   const onSettle = useCallback((page: number) => {
     setCurrent(page);
     setHighlight((h) => (h && h.page !== page ? null : h));
@@ -170,22 +174,29 @@ function Library({
   }, [highlight]);
 
   /** Turn to the first word beginning with `prefix` and mark it. */
-  const thumbTo = (prefix: string) => {
-    setTrail(prefix);
-    const { lo, hi } = prefixRange(index, prefix);
-    if (lo < hi) setHighlight({ word: index.words[lo], page: pageOfEntry(layout, lo) });
-  };
+  const thumbTo = useCallback(
+    (prefix: string) => {
+      setTrail(prefix);
+      const { lo, hi } = prefixRange(index, prefix);
+      if (lo < hi) setHighlight({ word: index.words[lo], page: pageOfEntry(layout, lo) });
+    },
+    [index, layout],
+  );
+  const onTab = useCallback((l: string) => thumbTo(l.toLowerCase()), [thumbTo]);
 
-  const seek = async (query: string): Promise<SearchOutcome> => {
-    const { id, exact } = findWord(index, query);
-    const page = pageOfEntry(layout, id);
-    if (exact) {
-      setHighlight({ word: index.words[id], page });
-      return 'found';
-    }
-    setTimeout(() => book.current?.goTo(page), 1400); // after the slip has said so and closed
-    return 'nearby';
-  };
+  const seek = useCallback(
+    async (query: string): Promise<SearchOutcome> => {
+      const { id, exact } = findWord(index, query);
+      const page = pageOfEntry(layout, id);
+      if (exact) {
+        setHighlight({ word: index.words[id], page });
+        return 'found';
+      }
+      setTimeout(() => book.current?.goTo(page), 1400); // after the slip has said so and closed
+      return 'nearby';
+    },
+    [index, layout],
+  );
 
   const layBookmark = () => {
     const dict = layout.pages[current - FRONT_PAGES];
@@ -195,12 +206,47 @@ function Library({
     feelSuccess();
   };
 
+  const changeSettings = useCallback((next: Settings) => setSettings(applySettings(next)), []);
+  const setZoom = useCallback((glassZoom: number) => setSettings((s) => applySettings({ ...s, glassZoom })), []);
+
+  const openCover = useCallback(() => {
+    setCoverShut(false);
+    if (!savedSettings.toured) setTouring(true);
+  }, [savedSettings.toured]);
+  const endTour = useCallback(() => {
+    setTouring(false);
+    setSettings((s) => applySettings({ ...s, toured: true }));
+  }, []);
+  const demoTurn = useCallback((dir: 1 | -1) => {
+    const b = book.current;
+    if (b) b.goTo(b.page() + dir);
+  }, []);
+
+  // where things sit on screen, so the tour can point at them
+  const top = insets.top + 12;
+  const barY = screenH - BELOW + (BELOW - insets.bottom) / 2;
+  const targets = useMemo<TourTargets>(
+    () => ({
+      pageSwipe: [
+        { x: SPINE + width * 0.88, y: top + height * 0.72 },
+        { x: SPINE + width * 0.25, y: top + height * 0.6 },
+      ],
+      pageEdge: { x: SPINE + width * 0.85, y: top + height * 0.5 },
+      tabs: { x: SPINE + width - 6, y: top + height * 0.5 },
+      ribbon: { x: SPINE + width - 48, y: top + height + 20 },
+      seek: { x: 41, y: barY },
+      settings: { x: 150, y: barY },
+      glass: { x: screenW - 35, y: barY },
+    }),
+    [width, height, top, barY, screenW],
+  );
+
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + 12 }}>
+    <View style={{ flex: 1, paddingTop: top }}>
       <View style={{ marginLeft: SPINE, width, height }}>
         <View style={[styles.spine, { height }]} />
         <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} />
-        <ThumbIndex height={height} onTab={(l) => thumbTo(l.toLowerCase())} />
+        <ThumbIndex height={height} onTab={onTab} />
         {!trail && (
           <Ribbon
             bookHeight={height}
@@ -211,9 +257,16 @@ function Library({
           />
         )}
         {magnifying && !coverShut && (
-          <ReadingGlass k={current} width={width} height={height} highlight={highlight?.page === current ? highlight.word : undefined} />
+          <ReadingGlass
+            k={current}
+            width={width}
+            height={height}
+            highlight={highlight?.page === current ? highlight.word : undefined}
+            zoom={settings.glassZoom}
+            onZoom={setZoom}
+          />
         )}
-        {coverShut && <Cover width={width} height={height} onOpened={() => setCoverShut(false)} />}
+        {coverShut && <Cover width={width} height={height} onOpened={openCover} />}
       </View>
 
       {!coverShut && trail !== '' && (
@@ -229,32 +282,67 @@ function Library({
         </View>
       )}
       {!coverShut && trail === '' && (
-        <View style={[styles.below, { paddingBottom: insets.bottom }]} pointerEvents="box-none">
-          <Pressable onPress={() => setSeeking(true)} style={styles.glass} hitSlop={12}>
-            <Svg width={30} height={30} viewBox="0 0 30 30">
-              <Circle cx={12} cy={12} r={8.5} stroke={C.gold} strokeWidth={2.2} fill="rgba(201,162,74,0.12)" />
-              <Line x1={18.5} y1={18.5} x2={27} y2={27} stroke={C.gold} strokeWidth={3.2} strokeLinecap="round" />
-            </Svg>
-            <Text style={styles.glassLabel}>seek</Text>
-          </Pressable>
-          <Pressable onPress={() => setTuning(true)} style={styles.glass} hitSlop={12}>
-            <Text style={styles.prefsIcon}>❧</Text>
-            <Text style={styles.glassLabel}>settings</Text>
-          </Pressable>
-          <Pressable onPress={() => setMagnifying((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
-            <Svg width={34} height={34} viewBox="0 0 34 34">
-              <Circle cx={13} cy={13} r={9.5} stroke={C.gold} strokeWidth={magnifying ? 3.4 : 2.4} fill={magnifying ? 'rgba(201,162,74,0.35)' : 'rgba(201,162,74,0.12)'} />
-              <Line x1={20} y1={20} x2={31} y2={31} stroke="#6b4226" strokeWidth={5} strokeLinecap="round" />
-              <Line x1={20} y1={20} x2={31} y2={31} stroke={C.gold} strokeWidth={1.4} strokeLinecap="round" />
-            </Svg>
-          </Pressable>
-        </View>
+        <BottomBar
+          inset={insets.bottom}
+          magnifying={magnifying}
+          onSeek={setSeeking}
+          onSettings={setTuning}
+          onGlass={setMagnifying}
+        />
       )}
+      {touring && <GuideTour targets={targets} screenHeight={screenH} onDemoTurn={demoTurn} onDone={endTour} />}
       <SearchSlip visible={seeking} onClose={() => setSeeking(false)} onSeek={seek} />
-      <SettingsCard visible={tuning} settings={settings} onChange={setSettings} onClose={() => setTuning(false)} />
+      <SettingsCard
+        visible={tuning}
+        settings={settings}
+        onChange={changeSettings}
+        onClose={() => setTuning(false)}
+        onTour={() => {
+          setTuning(false);
+          setTouring(true);
+        }}
+      />
     </View>
   );
 }
+
+/** Seek, settings, and the reading glass, beneath the book. */
+const BottomBar = memo(function BottomBar({
+  inset,
+  magnifying,
+  onSeek,
+  onSettings,
+  onGlass,
+}: {
+  inset: number;
+  magnifying: boolean;
+  onSeek: (open: boolean) => void;
+  onSettings: (open: boolean) => void;
+  onGlass: (update: (m: boolean) => boolean) => void;
+}) {
+  return (
+    <View style={[styles.below, { paddingBottom: inset }]} pointerEvents="box-none">
+      <Pressable onPress={() => onSeek(true)} style={styles.glass} hitSlop={12}>
+        <Svg width={30} height={30} viewBox="0 0 30 30">
+          <Circle cx={12} cy={12} r={8.5} stroke={C.gold} strokeWidth={2.2} fill="rgba(201,162,74,0.12)" />
+          <Line x1={18.5} y1={18.5} x2={27} y2={27} stroke={C.gold} strokeWidth={3.2} strokeLinecap="round" />
+        </Svg>
+        <Text style={styles.glassLabel}>seek</Text>
+      </Pressable>
+      <Pressable onPress={() => onSettings(true)} style={styles.glass} hitSlop={12}>
+        <Text style={styles.prefsIcon}>❧</Text>
+        <Text style={styles.glassLabel}>settings</Text>
+      </Pressable>
+      <Pressable onPress={() => onGlass((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
+        <Svg width={34} height={34} viewBox="0 0 34 34">
+          <Circle cx={13} cy={13} r={9.5} stroke={C.gold} strokeWidth={magnifying ? 3.4 : 2.4} fill={magnifying ? 'rgba(201,162,74,0.35)' : 'rgba(201,162,74,0.12)'} />
+          <Line x1={20} y1={20} x2={31} y2={31} stroke="#6b4226" strokeWidth={5} strokeLinecap="round" />
+          <Line x1={20} y1={20} x2={31} y2={31} stroke={C.gold} strokeWidth={1.4} strokeLinecap="round" />
+        </Svg>
+      </Pressable>
+    </View>
+  );
+});
 
 const styles = StyleSheet.create({
   desk: { flex: 1, backgroundColor: C.desk },

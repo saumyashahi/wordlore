@@ -18,7 +18,7 @@ import { C } from '../theme';
 import { Paper } from './Paper';
 import { BookPage } from './PageContent';
 
-export type BookHandle = { goTo: (page: number) => void };
+export type BookHandle = { goTo: (page: number) => void; page: () => number };
 
 type Props = {
   ref?: Ref<BookHandle>;
@@ -89,7 +89,7 @@ export const Book = memo(function Book({ ref, count, initialPage, width, height,
     [last, pos, settle, turnTo],
   );
 
-  useImperativeHandle(ref, () => ({ goTo }), [goTo]);
+  useImperativeHandle(ref, () => ({ goTo, page: () => Math.round(pos.get()) }), [goTo, pos]);
 
   // move the book under the riffle layer before the frame paints
   useLayoutEffect(() => {

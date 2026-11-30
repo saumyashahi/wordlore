@@ -46,23 +46,28 @@ function Colophon({ number }: { number: number }) {
   );
 }
 
+const HOW_TO: [string, string][] = [
+  ['Turn a page', 'draw it aside from the right edge, or tap near the right or left edge.'],
+  ['Thumb index', 'tap a letter on the edge, then the next letters below (m, a, n…) to close in on a word.'],
+  ['Ribbon', 'tap its tail to return to your place; hold it to mark this page.'],
+  ['Seek', 'type a word; suggestions follow every letter, and slips of spelling are forgiven.'],
+  ['Reading glass', 'tap the glass at the lower right, drag it by its handle, and turn its brass knob for more power.'],
+  ['Settings', 'page sounds, silent mode, gentle taps, the glass, and this tour again.'],
+  ['❦', 'marks a word with a story worth stopping for.'],
+];
+
 function Preface({ number }: { number: number }) {
   return (
     <View style={styles.page}>
-      <Text style={styles.prefaceTitle}>To the Reader</Text>
+      <Text style={styles.prefaceTitle}>How to Use This Book</Text>
       <View style={styles.rule} />
-      <Text style={styles.prefaceBody}>
-        This volume is meant to be wandered, not merely searched. Turn its leaves by drawing them aside with a finger;
-        the tabs cut into the edge will carry you to any letter.
-      </Text>
-      <Text style={styles.prefaceBody}>
-        The crimson ribbon keeps your place. Touch it to return; hold it to lay it upon the page before you.
-      </Text>
-      <Text style={styles.prefaceBody}>
-        Should you seek a particular word, the glass beneath the book will find it. Words marked with a ❦ carry
-        stories worth stopping for.
-      </Text>
-      <Text style={[styles.fleuron, { marginTop: 24 }]}>❦</Text>
+      {HOW_TO.map(([what, how]) => (
+        <Text key={what} style={styles.howTo}>
+          <Text style={styles.howToHead}>{what}: </Text>
+          {how}
+        </Text>
+      ))}
+      <Text style={[styles.fleuron, { marginTop: 10 }]}>❦</Text>
       <Text style={styles.folio}>{number}</Text>
     </View>
   );
@@ -82,5 +87,6 @@ const styles = StyleSheet.create({
   hint: { fontFamily: F.hand, fontSize: 20, color: C.inkFaint, position: 'absolute', bottom: 40 },
   prefaceTitle: { fontFamily: F.caps, fontSize: 28, color: C.ink, textAlign: 'center' },
   colophon: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.inkSoft, textAlign: 'center' },
-  prefaceBody: { fontFamily: F.body, fontSize: 17, lineHeight: 25, color: C.ink, marginBottom: 14, textAlign: 'justify' },
+  howTo: { fontFamily: F.text, fontSize: 15.5, lineHeight: 21, color: C.ink, marginBottom: 9 },
+  howToHead: { fontFamily: F.textBold, color: C.rubric },
 });

@@ -24,13 +24,20 @@ export async function loadIndex(db: SQLiteDatabase): Promise<Index> {
 }
 
 const cache = new Map<number, Entry[]>();
+const CACHE_PAGES = 48;
+
+/** Entries already in memory, so a page can render complete on its first frame. */
+export function cachedEntries(from: number, to: number): Entry[] | null {
+  const hit = cache.get(from);
+  return hit && hit.length === to - from ? hit : null;
+}
 
 export async function loadEntries(db: SQLiteDatabase, from: number, to: number): Promise<Entry[]> {
-  const hit = cache.get(from);
-  if (hit && hit.length === to - from) return hit;
+  const hit = cachedEntries(from, to);
+  if (hit) return hit;
   const rows = await db.getAllAsync<Row>('SELECT * FROM entries WHERE id >= ? AND id < ? ORDER BY id', from, to);
   const entries = rows.map((r) => ({ ...r, body: JSON.parse(r.body), featured: r.featured === 1 }));
-  if (cache.size > 40) cache.delete(cache.keys().next().value!);
+  if (cache.size >= CACHE_PAGES) cache.delete(cache.keys().next().value!);
   cache.set(from, entries);
   return entries;
 }

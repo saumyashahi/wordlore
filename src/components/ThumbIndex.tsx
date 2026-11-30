@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, F } from '../theme';
 
 export const TAB_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /** Half-moon notches cut into the fore-edge, one per letter. Tapping one starts a seek. */
-export function ThumbIndex({ height, onTab }: { height: number; onTab: (letter: string) => void }) {
+export const ThumbIndex = memo(function ThumbIndex({ height, onTab }: { height: number; onTab: (letter: string) => void }) {
   const tabH = Math.min(30, (height - 12) / TAB_LETTERS.length);
   return (
     <View style={[styles.strip, { height }]} pointerEvents="box-none">
@@ -15,7 +16,7 @@ export function ThumbIndex({ height, onTab }: { height: number; onTab: (letter: 
       ))}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   strip: { position: 'absolute', right: -6, top: 0, width: 26, justifyContent: 'center', gap: 2 },

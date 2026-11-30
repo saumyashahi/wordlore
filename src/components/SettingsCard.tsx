@@ -1,5 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { applySettings, type Settings, type Volume } from '../lib/settings';
+import { GLASS_POWERS, type Settings, type Volume } from '../lib/settings';
 import { play } from '../lib/sound';
 import { C, F } from '../theme';
 import { Paper } from './Paper';
@@ -17,17 +17,15 @@ export function SettingsCard({
   settings,
   onChange,
   onClose,
+  onTour,
 }: {
   visible: boolean;
   settings: Settings;
   onChange: (s: Settings) => void;
   onClose: () => void;
+  onTour: () => void;
 }) {
-  const update = (patch: Partial<Settings>) => {
-    const next = applySettings({ ...settings, ...patch });
-    onChange(next);
-    return next;
-  };
+  const update = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -64,6 +62,17 @@ export function SettingsCard({
             <Choice label="On" selected={settings.haptics} onPress={() => update({ haptics: true })} />
           </View>
 
+          <Text style={styles.label}>Power of the reading glass</Text>
+          <View style={styles.choices}>
+            {GLASS_POWERS.map((z) => (
+              <Choice key={z} label={`${z}×`} selected={settings.glassZoom === z} onPress={() => update({ glassZoom: z })} />
+            ))}
+          </View>
+
+          <Pressable onPress={onTour} style={styles.tour} hitSlop={8}>
+            <Text style={styles.tourText}>❦ Show me around the book</Text>
+          </Pressable>
+
           <Pressable onPress={onClose} style={styles.done} hitSlop={10}>
             <Text style={styles.doneText}>close</Text>
           </Pressable>
@@ -92,6 +101,8 @@ const styles = StyleSheet.create({
   choiceOn: { backgroundColor: C.rubric, borderColor: C.rubric },
   choiceText: { fontFamily: F.body, fontSize: 16, color: C.ink },
   choiceTextOn: { color: C.paper },
-  done: { alignSelf: 'center', marginTop: 22 },
+  tour: { marginTop: 20, alignSelf: 'flex-start' },
+  tourText: { fontFamily: F.italic, fontSize: 17, color: C.rubric, textDecorationLine: 'underline' },
+  done: { alignSelf: 'center', marginTop: 18 },
   doneText: { fontFamily: F.hand, fontSize: 24, color: C.rubric },
 });

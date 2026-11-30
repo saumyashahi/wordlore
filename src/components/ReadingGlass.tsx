@@ -1,17 +1,17 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDictionary } from '../lib/context';
 import { FRONT_PAGES } from '../lib/layout';
-import { C } from '../theme';
+import { GLASS_POWERS } from '../lib/settings';
+import { C, F } from '../theme';
 import { DictPage } from './DictPage';
 import { BookPage } from './PageContent';
 import { Paper } from './Paper';
 
 const R = 82; // lens radius
-const ZOOM = 2.1;
 const RIM = 9;
 
 const BRASS = '#b08a3e';
@@ -24,8 +24,10 @@ const WOOD = ['#2a160b', '#6b3d1f', '#8a5430', '#5a3119', '#24130a'] as const;
  * the lens slides over the page. Every other touch, including on the lens itself, passes
  * through to the book, so pages turn exactly as they do without the glass.
  *
- * The lens doesn't stretch a picture of the page: it sets the same page again at ZOOM
- * size and shows the part beneath its centre, so the magnified type is as crisp as the
+ * The brass knob on the rim steps through the glass's powers (1.5× to 3×).
+ *
+ * The lens doesn't stretch a picture of the page: it sets the same page again at the
+ * glass's power and shows the part beneath its centre, so the magnified type is as crisp as the
  * original. Dragging moves only transforms on the UI thread; nothing re-renders.
  */
 export function ReadingGlass({
@@ -33,11 +35,15 @@ export function ReadingGlass({
   width,
   height,
   highlight,
+  zoom,
+  onZoom,
 }: {
   k: number;
   width: number;
   height: number;
   highlight?: string;
+  zoom: number;
+  onZoom: (zoom: number) => void;
 }) {
   const { layout } = useDictionary();
   const x = useSharedValue(width * 0.45); // lens centre, in page coordinates
@@ -69,7 +75,7 @@ export function ReadingGlass({
   }));
   // the enlarged page, slid so the point under the lens centre sits at the centre
   const view = useAnimatedStyle(() => ({
-    transform: [{ translateX: R - x.get() * ZOOM }, { translateY: R - y.get() * ZOOM }],
+    transform: [{ translateX: R - x.get() * zoom }, { translateY: R - y.get() * zoom }],
   }));
 
   const dict = layout.pages[k - FRONT_PAGES];
@@ -98,12 +104,12 @@ export function ReadingGlass({
       </GestureDetector>
 
       <View style={styles.lens} pointerEvents="none">
-        <Animated.View style={[styles.view, { width: width * ZOOM, height: height * ZOOM }, view]}>
+        <Animated.View style={[styles.view, { width: width * zoom, height: height * zoom }, view]}>
           <Paper seed={k} />
           {dict ? (
-            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={ZOOM} />
+            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={zoom} />
           ) : (
-            <View style={[styles.scaled, { width, height, transform: [{ scale: ZOOM }] }]}>
+            <View style={[styles.scaled, { width, height, transform: [{ scale: zoom }] }]}>
               <BookPage k={k} />
             </View>
           )}
@@ -119,6 +125,14 @@ export function ReadingGlass({
         <View style={styles.rimBevel} />
       </View>
       <View style={styles.rivet} pointerEvents="none" />
+      <Pressable
+        style={styles.knob}
+        hitSlop={12}
+        onPress={() => onZoom(GLASS_POWERS[(GLASS_POWERS.indexOf(zoom) + 1) % GLASS_POWERS.length])}
+      >
+        <LinearGradient colors={[BRASS_LIGHT, BRASS, BRASS_DARK]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+        <Text style={styles.knobText}>{zoom}×</Text>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -127,6 +141,7 @@ const X0 = { x: 0, y: 0 };
 const X1 = { x: 1, y: 0 };
 const EDGE = R + (R + RIM) * Math.SQRT1_2; // where the rim meets a 45° line from the centre
 const GRIP = 66;
+const KNOB_AT = { x: R + (R + RIM / 2) * Math.SQRT1_2, y: R - (R + RIM / 2) * Math.SQRT1_2 };
 const HANDLE = 12 + 7 + GRIP + 7;
 // big enough to contain the hanging handle (iOS only delivers touches inside a parent's box);
 // the empty area is box-none, so it never blocks the page
@@ -197,6 +212,22 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     shadowOffset: { width: 3, height: 5 },
   },
+  // knurled power knob on the rim, up and to the right
+  knob: {
+    position: 'absolute',
+    left: KNOB_AT.x - 17,
+    top: KNOB_AT.y - 17,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: BRASS_DARK,
+    borderStyle: 'dotted',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  knobText: { fontFamily: F.caps, fontSize: 11, color: '#2a1a08' },
   collar: { width: 16, height: 12, borderRadius: 3, overflow: 'hidden' },
   neck: { width: 9, height: 7, overflow: 'hidden' },
   grip: { width: 22, height: GRIP, borderRadius: 11, overflow: 'hidden' },

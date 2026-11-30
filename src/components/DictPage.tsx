@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { loadEntries, type Entry } from '../lib/dictionary';
+import { cachedEntries, loadEntries, type Entry } from '../lib/dictionary';
 import { useDictionary } from '../lib/context';
-import { PAGE_PAD, startsLetter, TYPE, type DictPage as Page } from '../lib/layout';
+import { FRONT_PAGES, PAGE_PAD, startsLetter, TYPE, type DictPage as Page } from '../lib/layout';
 import { C, F } from '../theme';
 import { Highlight } from './Highlight';
 
@@ -11,18 +11,32 @@ import { Highlight } from './Highlight';
  * `zoom` sets the page at a larger size (for the reading glass): every measurement
  * scales together, so lines break exactly as on the page beneath and type stays sharp.
  */
-export function DictPage({ page, folio, highlight, zoom = 1 }: { page: Page; folio: number; highlight?: string; zoom?: number }) {
+export const DictPage = memo(function DictPage({
+  page,
+  folio,
+  highlight,
+  zoom = 1,
+}: {
+  page: Page;
+  folio: number;
+  highlight?: string;
+  zoom?: number;
+}) {
   const { db, index, layout } = useDictionary();
   const styles = stylesFor(zoom);
-  const [entries, setEntries] = useState<Entry[] | null>(null);
+  // pages near the reader are prefetched, so this is usually filled on the very first frame
+  const [entries, setEntries] = useState<Entry[] | null>(() => cachedEntries(page.from, page.to));
 
   useEffect(() => {
     let live = true;
-    loadEntries(db, page.from, page.to).then((e) => live && setEntries(e));
+    if (!entries) loadEntries(db, page.from, page.to).then((e) => live && setEntries(e));
+    // warm the neighbours, so the next leaf to come into view needs no wait
+    const at = folio - 1 - FRONT_PAGES; // this page's position among dictionary pages
+    for (const n of [layout.pages[at - 1], layout.pages[at + 1]]) if (n) loadEntries(db, n.from, n.to);
     return () => {
       live = false;
     };
-  }, [db, page.from, page.to]);
+  }, [db, page.from, page.to, entries, layout, folio]);
 
   const column = (from: number, to: number) => (
     <View style={[styles.column, { width: layout.colWidth * zoom }]}>
@@ -51,7 +65,7 @@ export function DictPage({ page, folio, highlight, zoom = 1 }: { page: Page; fol
       <Text style={styles.folio}>{folio}</Text>
     </View>
   );
-}
+});
 
 type Styles = ReturnType<typeof stylesFor>;
 
