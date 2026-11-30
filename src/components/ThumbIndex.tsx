@@ -1,17 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, F } from '../theme';
 
-export const TAB_GROUPS = ['AB', 'CD', 'EF', 'GH', 'IJ', 'KL', 'MN', 'OP', 'QR', 'ST', 'UV', 'WX', 'YZ'];
+export const TAB_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-/** Half-moon notches cut into the fore-edge, one per pair of letters. */
-export function ThumbIndex({ height, onTab }: { height: number; onTab: (group: string) => void }) {
-  const tabH = Math.min(46, (height - 40) / TAB_GROUPS.length);
+/** Half-moon notches cut into the fore-edge, one per letter. Tapping one starts a seek. */
+export function ThumbIndex({ height, onTab }: { height: number; onTab: (letter: string) => void }) {
+  const tabH = Math.min(30, (height - 12) / TAB_LETTERS.length);
   return (
     <View style={[styles.strip, { height }]} pointerEvents="box-none">
-      {TAB_GROUPS.map((g) => (
-        <Pressable key={g} onPress={() => onTab(g)} hitSlop={{ left: 8, right: 8 }} style={[styles.tab, { height: tabH - 3 }]}>
-          <Text style={styles.letters}>{g[0]}</Text>
-          <Text style={styles.letters}>{g[1]}</Text>
+      {TAB_LETTERS.map((l) => (
+        <Pressable key={l} onPress={() => onTab(l)} hitSlop={{ left: 10, right: 8, top: 1, bottom: 1 }} style={[styles.tab, { height: tabH - 2 }]}>
+          <Text style={styles.letters}>{l}</Text>
         </Pressable>
       ))}
     </View>
@@ -19,7 +18,7 @@ export function ThumbIndex({ height, onTab }: { height: number; onTab: (group: s
 }
 
 const styles = StyleSheet.create({
-  strip: { position: 'absolute', right: -6, top: 0, width: 30, justifyContent: 'center', gap: 3 },
+  strip: { position: 'absolute', right: -6, top: 0, width: 26, justifyContent: 'center', gap: 2 },
   tab: {
     backgroundColor: C.leather,
     borderTopLeftRadius: 14,
@@ -34,5 +33,5 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     shadowOffset: { width: -1, height: 1 },
   },
-  letters: { fontFamily: F.caps, fontSize: 11, lineHeight: 12, color: C.gold },
+  letters: { fontFamily: F.caps, fontSize: 12, lineHeight: 14, color: C.gold },
 });

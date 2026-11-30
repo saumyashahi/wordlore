@@ -18,7 +18,7 @@ POS = {
     'noun': 'n.', 'verb': 'v.', 'adj': 'adj.', 'adv': 'adv.', 'prep': 'prep.', 'conj': 'conj.',
     'pron': 'pron.', 'intj': 'interj.', 'det': 'det.', 'num': 'num.', 'article': 'art.', 'particle': 'part.',
 }
-MAX_POS = 2
+MAX_POS = 4
 MAX_SENSES = 2
 MAX_GLOSS = 100
 MAX_ETY = 120
@@ -80,6 +80,60 @@ def good_sense(s):
     return s.get('glosses') and not s.get('form_of') and not s.get('alt_of') and not (tags & SKIP_TAGS)
 
 
+CIRCULAR = re.compile(
+    r"^(something|someone|one|a person|that|anything) (that|which|who) (is|are|has been) \w+ed\b"
+    r"|^(the )?(act|process|action|state|condition|quality|result|fact) of (being )?\w+(ing|ed|ness)?\b"
+    r"|^(of|in|with|from),? (or|and) relating to\b"
+    r"|^of,? relating to,? or\b|^relating to\b|^pertaining to\b"
+    r"|^in an? \w+ (manner|way)\b|^the quality of being\b|^characterized by\b",
+    re.I,
+)
+
+
+def circular(gloss, word):
+    """Definitions that only point back at the word ("Something that is exported.")."""
+    stem = word[: max(4, len(word) - 3)].lower()
+    return bool(CIRCULAR.match(gloss)) and (stem in gloss.lower() or len(gloss) < 45)
+
+
+def near_duplicate(gloss, chosen):
+    """Wiktionary often splits one sense into near-identical variants; keep only the first."""
+    def head(g):
+        words = g.lower().rstrip('.').split()
+        two = ' '.join(words[:2])
+        return two if len(two) >= 14 else ' '.join(words[:3])  # "electromagnetic radiation…" vs "to make…"
+    return any(head(c) == head(gloss) for c in chosen)
+
+
+# reading order on the page: noun, verb, adjective, adverb, then everything else as Wiktionary lists it
+POS_ORDER = ['n.', 'v.', 'adj.', 'adv.']
+
+
+def choose_senses(word, by_pos):
+    """
+    Walk the parts of speech in POS_ORDER, keep the clearest two senses of each (one for a third
+    part of speech), and skip a part of speech whose senses only restate the word when the word
+    has a real definition elsewhere.
+    """
+    ordered = sorted(by_pos.items(), key=lambda kv: POS_ORDER.index(kv[0]) if kv[0] in POS_ORDER else len(POS_ORDER))
+    has_real = any(not circular(g, word) for _, gs in ordered for g in gs)
+    out = []
+    for abbr, glosses in ordered:
+        if len(out) == MAX_POS:
+            break
+        good = [g for g in glosses if not circular(g, word)]
+        if has_real and not good:
+            continue
+        chosen = []
+        for g in good + [g for g in glosses if circular(g, word)]:
+            if len(chosen) == (MAX_SENSES if len(out) < 2 else 1):
+                break
+            if not near_duplicate(g, chosen):
+                chosen.append(g)
+        out.append([abbr, chosen])
+    return out
+
+
 def main(dump, freq_path, featured_path, out_path):
     wanted = set()
     with open(freq_path, encoding='utf-8') as f:
@@ -90,34 +144,24 @@ def main(dump, freq_path, featured_path, out_path):
     featured = {e['word']: e for e in json.load(open(featured_path, encoding='utf-8'))}
     wanted |= set(featured)
 
-    words = {}  # word -> {ipa, ety, pos: [(abbr, [senses])]}
+    # word -> {ipa, ety, pos: {abbr: [all candidate glosses, in Wiktionary order]}}
+    words = {}
     with gzip.open(dump, 'rt', encoding='utf-8') as f:
         for line in f:
             d = json.loads(line)
             w = d.get('word')
             if w not in wanted or d.get('lang_code') != 'en' or d.get('pos') not in POS:
                 continue
-            senses = []
-            for s in d.get('senses', []):
-                if not good_sense(s):
-                    continue
-                g = clip(s['glosses'][-1], MAX_GLOSS)
-                if g not in senses:
-                    senses.append(g)
-                if len(senses) == MAX_SENSES:
-                    break
-            if not senses:
+            glosses = [clip(s['glosses'][-1], MAX_GLOSS) for s in d.get('senses', []) if good_sense(s)]
+            if not glosses:
                 continue
-            e = words.setdefault(w, {'ipa': None, 'ety': None, 'pos': []})
+            e = words.setdefault(w, {'ipa': None, 'ety': None, 'pos': {}})
             e['ipa'] = e['ipa'] or ipa(d.get('sounds'))
             e['ety'] = e['ety'] or etymology(d.get('etymology_text'), w)
-            abbr = POS[d['pos']]
-            existing = next((p for p in e['pos'] if p[0] == abbr), None)
-            if existing:
-                existing[1].extend(x for x in senses if x not in existing[1])
-                del existing[1][MAX_SENSES:]
-            elif len(e['pos']) < MAX_POS:
-                e['pos'].append([abbr, senses])
+            e['pos'].setdefault(POS[d['pos']], []).extend(glosses)
+
+    for w, e in words.items():
+        e['pos'] = choose_senses(w, e['pos'])
 
     for w, fe in featured.items():
         words[w] = {

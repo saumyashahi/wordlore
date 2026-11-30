@@ -48,3 +48,22 @@ export function findWord(index: Index, word: string): { id: number; exact: boole
 export function firstOfLetter(index: Index, letter: string): number {
   return findWord(index, letter.toLowerCase()).id;
 }
+
+/** Entries [lo, hi) that start with `prefix` (empty when none do). */
+export function prefixRange(index: Index, prefix: string): { lo: number; hi: number } {
+  const lo = findWord(index, prefix).id;
+  const hi = prefix ? findWord(index, prefix + '{').id : index.words.length; // '{' sorts just after 'z'
+  const end = index.words[hi]?.startsWith(prefix) ? hi + 1 : hi; // findWord clamps to the last entry
+  return index.words[lo]?.startsWith(prefix) ? { lo, hi: end } : { lo, hi: lo };
+}
+
+/** The letters that can follow `prefix` in this dictionary, in order. */
+export function nextLetters(index: Index, prefix: string): string[] {
+  const { lo, hi } = prefixRange(index, prefix);
+  const seen = new Set<string>();
+  for (let i = lo; i < hi; i++) {
+    const c = index.words[i][prefix.length];
+    if (c) seen.add(c);
+  }
+  return [...seen].sort();
+}

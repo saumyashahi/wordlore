@@ -14,7 +14,7 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { firstOfLetter, findWord, loadEntries, loadIndex, type Index } from './src/lib/dictionary';
+import { findWord, loadEntries, loadIndex, nextLetters, prefixRange, type Index } from './src/lib/dictionary';
 import { DictionaryContext } from './src/lib/context';
 import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, type Layout } from './src/lib/layout';
 import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
@@ -27,10 +27,11 @@ import { ENTRY_TEXT } from './src/components/DictPage';
 import { Ribbon } from './src/components/Ribbon';
 import { SearchSlip, type SearchOutcome } from './src/components/SearchSlip';
 import { ThumbIndex } from './src/components/ThumbIndex';
+import { SeekRail } from './src/components/SeekRail';
 import { C, F } from './src/theme';
 
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
-const DB_NAME = 'wordlore-dictionary-1.db';
+const DB_NAME = 'wordlore-dictionary-2.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -151,6 +152,9 @@ function Library({
   const [highlight, setHighlight] = useState<{ word: string; page: number } | null>(null);
   const [coverShut, setCoverShut] = useState(true);
   const [seeking, setSeeking] = useState(false);
+  const [trail, setTrail] = useState(''); // letters chosen so far when thumbing toward a word
+  const trailRange = useMemo(() => prefixRange(index, trail), [index, trail]);
+  const trailLetters = useMemo(() => (trail ? nextLetters(index, trail) : []), [index, trail]);
   const [settings, setSettings] = useState(savedSettings);
   const [tuning, setTuning] = useState(false);
 
@@ -162,6 +166,13 @@ function Library({
   useEffect(() => {
     if (highlight) book.current?.goTo(highlight.page);
   }, [highlight]);
+
+  /** Turn to the first word beginning with `prefix` and mark it. */
+  const thumbTo = (prefix: string) => {
+    setTrail(prefix);
+    const { lo, hi } = prefixRange(index, prefix);
+    if (lo < hi) setHighlight({ word: index.words[lo], page: pageOfEntry(layout, lo) });
+  };
 
   const seek = async (query: string): Promise<SearchOutcome> => {
     const { id, exact } = findWord(index, query);
@@ -187,18 +198,32 @@ function Library({
       <View style={{ marginLeft: SPINE, width, height }}>
         <View style={[styles.spine, { height }]} />
         <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} />
-        <ThumbIndex height={height} onTab={(g) => book.current?.goTo(pageOfEntry(layout, firstOfLetter(index, g[0])))} />
-        <Ribbon
-          bookHeight={height}
-          right={40}
-          onPage={!coverShut && current === bookmark}
-          onPress={() => book.current?.goTo(bookmark)}
-          onLongPress={layBookmark}
-        />
+        <ThumbIndex height={height} onTab={(l) => thumbTo(l.toLowerCase())} />
+        {!trail && (
+          <Ribbon
+            bookHeight={height}
+            right={40}
+            onPage={!coverShut && current === bookmark}
+            onPress={() => book.current?.goTo(bookmark)}
+            onLongPress={layBookmark}
+          />
+        )}
         {coverShut && <Cover width={width} height={height} onOpened={() => setCoverShut(false)} />}
       </View>
 
-      {!coverShut && (
+      {!coverShut && trail !== '' && (
+        <View style={[styles.rail, { paddingBottom: insets.bottom }]}>
+          <SeekRail
+            trail={trail}
+            letters={trailLetters}
+            count={trailRange.hi - trailRange.lo}
+            onLetter={(c) => thumbTo(trail + c)}
+            onBack={() => (trail.length > 1 ? thumbTo(trail.slice(0, -1)) : setTrail(''))}
+            onClose={() => setTrail('')}
+          />
+        </View>
+      )}
+      {!coverShut && trail === '' && (
         <View style={[styles.below, { paddingBottom: insets.bottom }]} pointerEvents="box-none">
           <Pressable onPress={() => setSeeking(true)} style={styles.glass} hitSlop={12}>
             <Svg width={30} height={30} viewBox="0 0 30 30">
@@ -243,6 +268,7 @@ const styles = StyleSheet.create({
     gap: 28,
     paddingLeft: 26,
   },
+  rail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BELOW + 8 },
   prefsIcon: { fontFamily: F.body, color: C.gold, fontSize: 24, lineHeight: 28 },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   glassLabel: { fontFamily: F.italic, color: C.gold, fontSize: 18 },
