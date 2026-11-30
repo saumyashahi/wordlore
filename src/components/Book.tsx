@@ -28,6 +28,8 @@ type Props = {
   height: number;
   highlight?: { word: string; page: number } | null;
   onSettle?: (page: number) => void;
+  /** turning back past the first page: close the book */
+  onPastStart?: () => void;
 };
 
 const RIFFLE_LEAVES = 6; // blank leaves that fly past when jumping far
@@ -43,7 +45,7 @@ const TAP_TILT = -0.14; // how far up the bottom corner lifts on a tapped turn (
  * the fold machinery; the pages beneath are plain views. Leaves are memoized, so a
  * settled turn mounts one new page and leaves the rest untouched.
  */
-export const Book = memo(function Book({ ref, count, initialPage, width, height, highlight, onSettle }: Props) {
+export const Book = memo(function Book({ ref, count, initialPage, width, height, highlight, onSettle, onPastStart }: Props) {
   const last = count - 1;
   const pos = useSharedValue(initialPage);
   const base = useSharedValue(initialPage);
@@ -105,7 +107,15 @@ export const Book = memo(function Book({ ref, count, initialPage, width, height,
   }, [pos, settle]);
 
   const flipSound = useCallback(() => play('flip'), []);
-  const step = useCallback((dir: number) => goTo(Math.round(pos.get()) + dir), [goTo, pos]);
+  const step = useCallback(
+    (dir: number) => {
+      const target = Math.round(pos.get()) + dir;
+      if (target < 0) onPastStart?.();
+      else goTo(target);
+    },
+    [goTo, pos, onPastStart],
+  );
+  const pastStart = useCallback(() => onPastStart?.(), [onPastStart]);
 
   const pan = usePanGesture({
     activeOffsetX: [-10, 10],
@@ -135,6 +145,8 @@ export const Book = memo(function Book({ ref, count, initialPage, width, height,
       let target = anchor;
       if (delta > 0.18 || (e.velocityX < -350 && delta > 0)) target = Math.min(last, anchor + 1);
       else if (delta < -0.18 || (e.velocityX > 350 && delta < 0)) target = Math.max(0, anchor - 1);
+      // a firm pull to the right on the title page closes the book
+      if (anchor === 0 && target === 0 && e.translationX > width * 0.3) scheduleOnRN(pastStart);
       const remaining = Math.abs(target - pos.get());
       pos.set(
         withTiming(target, { duration: 160 + 480 * remaining, easing: Easing.out(Easing.cubic) }, (finished) => {

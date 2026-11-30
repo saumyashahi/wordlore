@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -8,10 +8,36 @@ import { feel } from '../lib/settings';
 import { play } from '../lib/sound';
 import { C, F } from '../theme';
 
-/** Leather front board. Tap to swing it open on its hinge. */
-export function Cover({ width, height, onOpened }: { width: number; height: number; onOpened: () => void }) {
-  const turn = useSharedValue(0);
+/**
+ * Leather front board. Tap to swing it open on its hinge. Mounted with `closing`, it
+ * starts open and swings shut over the book (turning back past the title page).
+ */
+export function Cover({
+  width,
+  height,
+  closing = false,
+  onOpened,
+  onClosed,
+}: {
+  width: number;
+  height: number;
+  closing?: boolean;
+  onOpened: () => void;
+  onClosed?: () => void;
+}) {
+  const turn = useSharedValue(closing ? 1 : 0);
   const [opening, setOpening] = useState(false);
+
+  useEffect(() => {
+    if (!closing) return;
+    play('cover');
+    feel(Haptics.ImpactFeedbackStyle.Medium);
+    turn.set(
+      withTiming(0, { duration: 850, easing: Easing.inOut(Easing.cubic) }, (done) => {
+        if (done && onClosed) scheduleOnRN(onClosed);
+      }),
+    );
+  }, [closing, onClosed, turn]);
 
   const open = () => {
     if (opening) return;

@@ -70,6 +70,8 @@ export default function App() {
 const SPINE = 10;
 const FORE_EDGE = 20;
 const BELOW = 92;
+// the ribbon hangs this far in from the fore-edge: well clear of the reading-glass button below
+const RIBBON_RIGHT = 78;
 
 function useBookSize() {
   const insets = useSafeAreaInsets();
@@ -159,7 +161,8 @@ function Library({
   const [bookmark, setBookmark] = useState(() => toPage(savedBookmark));
   const [current, setCurrent] = useState(bookmark);
   const [highlight, setHighlight] = useState<{ word: string; page: number } | null>(null);
-  const [coverShut, setCoverShut] = useState(true);
+  const [cover, setCover] = useState<'shut' | 'open' | 'closing'>('shut');
+  const coverShut = cover !== 'open';
   const [seeking, setSeeking] = useState(false);
   const [trail, setTrail] = useState(''); // letters chosen so far when thumbing toward a word
   const trailRange = useMemo(() => prefixRange(index, trail), [index, trail]);
@@ -220,10 +223,16 @@ function Library({
   const changeSettings = useCallback((next: Settings) => setSettings(applySettings(next)), []);
   const setZoom = useCallback((glassZoom: number) => setSettings((s) => applySettings({ ...s, glassZoom })), []);
 
+  const closeBook = useCallback(() => {
+    setMagnifying(false);
+    setTrail('');
+    setCover('closing');
+  }, []);
+  const coverClosed = useCallback(() => setCover('shut'), []);
   const openCover = useCallback(() => {
-    setCoverShut(false);
-    if (!savedSettings.toured) setTouring(true);
-  }, [savedSettings.toured]);
+    setCover('open');
+    if (!settings.toured) setTouring(true);
+  }, [settings.toured]);
   const endTour = useCallback(() => {
     setTouring(false);
     setSettings((s) => applySettings({ ...s, toured: true }));
@@ -244,7 +253,7 @@ function Library({
       ],
       pageEdge: { x: SPINE + width * 0.85, y: top + height * 0.5 },
       tabs: { x: SPINE + width - 6, y: top + height * 0.5 },
-      ribbon: { x: SPINE + width - 48, y: top + height + 20 },
+      ribbon: { x: SPINE + width - RIBBON_RIGHT - 8, y: top + height + 20 },
       seek: { x: 41, y: barY },
       settings: { x: 150, y: barY },
       glass: { x: screenW - 35, y: barY },
@@ -256,12 +265,12 @@ function Library({
     <View style={{ flex: 1, paddingTop: top }}>
       <View style={{ marginLeft: SPINE, width, height }}>
         <View style={[styles.spine, { height }]} />
-        <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} />
+        <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} onPastStart={closeBook} />
         <ThumbIndex height={height} onTab={onTab} />
         {!trail && (
           <Ribbon
             bookHeight={height}
-            right={40}
+            right={RIBBON_RIGHT}
             onPage={!coverShut && current === bookmark}
             onPress={() => book.current?.goTo(bookmark)}
             onLongPress={layBookmark}
@@ -277,7 +286,9 @@ function Library({
             onZoom={setZoom}
           />
         )}
-        {coverShut && <Cover width={width} height={height} onOpened={openCover} />}
+        {coverShut && (
+          <Cover width={width} height={height} closing={cover === 'closing'} onOpened={openCover} onClosed={coverClosed} />
+        )}
       </View>
 
       {!coverShut && trail !== '' && (
@@ -311,6 +322,11 @@ function Library({
         onTour={() => {
           setTuning(false);
           setTouring(true);
+        }}
+        onCloseBook={() => {
+          setTuning(false);
+          book.current?.goTo(0);
+          setTimeout(closeBook, 700);
         }}
       />
     </View>

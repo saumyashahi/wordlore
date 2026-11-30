@@ -53,6 +53,7 @@ const HOW_TO: [string, string][] = [
   ['Seek', 'type a word; suggestions follow every letter, and slips of spelling are forgiven.'],
   ['Reading glass', 'tap the glass at the lower right, drag it by its handle, and turn its brass knob for more power.'],
   ['Settings', 'page sounds, silent mode, gentle taps, the glass, and this tour again.'],
+  ['Close the book', 'turn back past the title page, or choose it in Settings.'],
   ['❦', 'marks a word with a story worth stopping for.'],
 ];
 

@@ -18,12 +18,14 @@ export function SettingsCard({
   onChange,
   onClose,
   onTour,
+  onCloseBook,
 }: {
   visible: boolean;
   settings: Settings;
   onChange: (s: Settings) => void;
   onClose: () => void;
   onTour: () => void;
+  onCloseBook: () => void;
 }) {
   const update = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
 
@@ -72,6 +74,9 @@ export function SettingsCard({
           <Pressable onPress={onTour} style={styles.tour} hitSlop={8}>
             <Text style={styles.tourText}>❦ Show me around the book</Text>
           </Pressable>
+          <Pressable onPress={onCloseBook} style={styles.tour} hitSlop={8}>
+            <Text style={styles.tourText}>❦ Close the book</Text>
+          </Pressable>
 
           <Pressable onPress={onClose} style={styles.done} hitSlop={10}>
             <Text style={styles.doneText}>close</Text>
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
   choiceOn: { backgroundColor: C.rubric, borderColor: C.rubric },
   choiceText: { fontFamily: F.body, fontSize: 16, color: C.ink },
   choiceTextOn: { color: C.paper },
-  tour: { marginTop: 20, alignSelf: 'flex-start' },
+  tour: { marginTop: 14, alignSelf: 'flex-start' },
   tourText: { fontFamily: F.italic, fontSize: 17, color: C.rubric, textDecorationLine: 'underline' },
   done: { alignSelf: 'center', marginTop: 18 },
   doneText: { fontFamily: F.hand, fontSize: 24, color: C.rubric },
