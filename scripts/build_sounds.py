@@ -8,6 +8,7 @@ Usage:
   2. python3 -I scripts/build_sounds.py <dir-with-wavs> <out-dir>
      then compress each output: afconvert -f m4af -d aac <name>.wav <name>.m4a
 """
+import math
 import os
 import struct
 import sys
@@ -23,15 +24,21 @@ def read(path):
     return [s / 32768 for s in struct.unpack(f"<{len(raw) // 2}h", raw)]
 
 
+TARGET_RMS_DB = -18.0  # loud enough to hear over a room, like a real page turn held near the ear
+
+
 def write(path, samples):
-    peak = max(1e-9, max(abs(s) for s in samples))
-    scale = min(1.0, 0.95 / peak)
+    """Normalize loudness to TARGET_RMS_DB, with a soft (tanh) limiter so peaks never clip."""
+    active = [s for s in samples if abs(s) > 0.003] or samples
+    rms = math.sqrt(sum(s * s for s in active) / len(active))
+    gain = 10 ** (TARGET_RMS_DB / 20) / max(rms, 1e-9)
+    out = [math.tanh(s * gain * 1.1) / math.tanh(1.1) * 0.97 for s in samples]
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(s * scale * 32767)) for s in samples))
-    print("wrote", path)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in out))
+    print("wrote", path, f"gain {20 * math.log10(gain):+.1f} dB")
 
 
 def mix(layers, tail=0.1):

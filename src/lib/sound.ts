@@ -1,4 +1,5 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { getSettings, VOLUME_LEVELS } from './settings';
 
 // Real paper foley (CC0, Kenney Vleugels); see assets/sounds/LICENSE-kenney.txt
 const SOURCES = {
@@ -50,9 +51,12 @@ function pick(name: SoundName): Source {
 }
 
 export function play(name: SoundName) {
+  const volume = VOLUME_LEVELS[getSettings().volume];
+  if (volume === 0) return;
   const pool = voicesFor(pick(name));
   const voice = pool.find((v) => !v.busy) ?? pool[0];
   if (voice.busy) voice.player.seekTo(0); // every voice is mid-sound: restart the oldest
   voice.busy = true;
+  voice.player.volume = volume;
   voice.player.play();
 }

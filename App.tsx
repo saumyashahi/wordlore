@@ -13,13 +13,14 @@ import { EBGaramond_700Bold } from '@expo-google-fonts/eb-garamond/700Bold';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { firstOfLetter, findWord, loadEntries, loadIndex, type Index } from './src/lib/dictionary';
 import { DictionaryContext } from './src/lib/context';
 import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, type Layout } from './src/lib/layout';
 import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
 import { preloadSounds } from './src/lib/sound';
+import { feelSuccess, loadSettings, type Settings } from './src/lib/settings';
+import { SettingsCard } from './src/components/SettingsCard';
 import { Book, type BookHandle } from './src/components/Book';
 import { Cover } from './src/components/Cover';
 import { ENTRY_TEXT } from './src/components/DictPage';
@@ -81,10 +82,12 @@ function Loader() {
   const [sample, setSample] = useState<string | null>(null);
   const [charsPerLine, setCharsPerLine] = useState<number | null>(null);
   const [bookmark, setBookmark] = useState<Bookmark | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
     loadIndex(db).then(setIndex);
     loadBookmark().then(setBookmark);
+    loadSettings().then(setSettings);
     // real entries from mid-alphabet make a representative sample for measuring line length
     loadEntries(db, 9000, 9040).then((es) =>
       setSample(
@@ -100,7 +103,7 @@ function Loader() {
     [index, charsPerLine, width, height],
   );
 
-  if (!layout || !index || !bookmark) {
+  if (!layout || !index || !bookmark || !settings) {
     return sample ? (
       <Text
         style={[ENTRY_TEXT, styles.measure, { width: columnWidth(width) }]}
@@ -115,7 +118,7 @@ function Loader() {
   }
   return (
     <DictionaryContext.Provider value={{ db, index, layout }}>
-      <Library index={index} layout={layout} savedBookmark={bookmark} width={width} height={height} />
+      <Library index={index} layout={layout} savedBookmark={bookmark} savedSettings={settings} width={width} height={height} />
     </DictionaryContext.Provider>
   );
 }
@@ -124,12 +127,14 @@ function Library({
   index,
   layout,
   savedBookmark,
+  savedSettings,
   width,
   height,
 }: {
   index: Index;
   layout: Layout;
   savedBookmark: Bookmark;
+  savedSettings: Settings;
   width: number;
   height: number;
 }) {
@@ -146,6 +151,8 @@ function Library({
   const [highlight, setHighlight] = useState<{ word: string; page: number } | null>(null);
   const [coverShut, setCoverShut] = useState(true);
   const [seeking, setSeeking] = useState(false);
+  const [settings, setSettings] = useState(savedSettings);
+  const [tuning, setTuning] = useState(false);
 
   const onSettle = useCallback((page: number) => {
     setCurrent(page);
@@ -172,7 +179,7 @@ function Library({
     const mark: Bookmark = dict ? { entry: dict.from } : { front: current };
     setBookmark(current);
     saveBookmark(mark);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    feelSuccess();
   };
 
   return (
@@ -200,9 +207,14 @@ function Library({
             </Svg>
             <Text style={styles.glassLabel}>seek</Text>
           </Pressable>
+          <Pressable onPress={() => setTuning(true)} style={styles.glass} hitSlop={12}>
+            <Text style={styles.prefsIcon}>❧</Text>
+            <Text style={styles.glassLabel}>settings</Text>
+          </Pressable>
         </View>
       )}
       <SearchSlip visible={seeking} onClose={() => setSeeking(false)} onSeek={seek} />
+      <SettingsCard visible={tuning} settings={settings} onChange={setSettings} onClose={() => setTuning(false)} />
     </View>
   );
 }
@@ -220,7 +232,18 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 4,
     borderBottomLeftRadius: 4,
   },
-  below: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BELOW, justifyContent: 'center', paddingLeft: 26 },
+  below: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: BELOW,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 28,
+    paddingLeft: 26,
+  },
+  prefsIcon: { fontFamily: F.body, color: C.gold, fontSize: 24, lineHeight: 28 },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   glassLabel: { fontFamily: F.italic, color: C.gold, fontSize: 18 },
 });

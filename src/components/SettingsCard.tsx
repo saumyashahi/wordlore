@@ -1,0 +1,97 @@
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { applySettings, type Settings, type Volume } from '../lib/settings';
+import { play } from '../lib/sound';
+import { C, F } from '../theme';
+import { Paper } from './Paper';
+
+const VOLUMES: { value: Volume; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'soft', label: 'Soft' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'loud', label: 'Loud' },
+];
+
+/** The reader's preferences, on a card tucked inside the back cover. */
+export function SettingsCard({
+  visible,
+  settings,
+  onChange,
+  onClose,
+}: {
+  visible: boolean;
+  settings: Settings;
+  onChange: (s: Settings) => void;
+  onClose: () => void;
+}) {
+  const update = (patch: Partial<Settings>) => {
+    const next = applySettings({ ...settings, ...patch });
+    onChange(next);
+    return next;
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.dim} onPress={onClose}>
+        <Pressable style={styles.card} onPress={() => {}}>
+          <Paper seed={42} />
+          <Text style={styles.title}>Preferences</Text>
+          <View style={styles.rule} />
+
+          <Text style={styles.label}>Sound of the pages</Text>
+          <View style={styles.choices}>
+            {VOLUMES.map((v) => (
+              <Choice
+                key={v.value}
+                label={v.label}
+                selected={settings.volume === v.value}
+                onPress={() => {
+                  update({ volume: v.value });
+                  play('flip'); // let them hear the new level
+                }}
+              />
+            ))}
+          </View>
+
+          <Text style={styles.label}>Play sounds when the phone is on silent</Text>
+          <View style={styles.choices}>
+            <Choice label="No" selected={!settings.playInSilentMode} onPress={() => update({ playInSilentMode: false })} />
+            <Choice label="Yes" selected={settings.playInSilentMode} onPress={() => update({ playInSilentMode: true })} />
+          </View>
+
+          <Text style={styles.label}>A gentle tap as each page lands</Text>
+          <View style={styles.choices}>
+            <Choice label="Off" selected={!settings.haptics} onPress={() => update({ haptics: false })} />
+            <Choice label="On" selected={settings.haptics} onPress={() => update({ haptics: true })} />
+          </View>
+
+          <Pressable onPress={onClose} style={styles.done} hitSlop={10}>
+            <Text style={styles.doneText}>close</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.choice, selected && styles.choiceOn]} hitSlop={4}>
+      <Text style={[styles.choiceText, selected && styles.choiceTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  dim: { flex: 1, backgroundColor: 'rgba(10,6,3,0.55)', justifyContent: 'center', padding: 24 },
+  card: { padding: 24, paddingTop: 20, overflow: 'hidden', borderRadius: 3, transform: [{ rotate: '0.8deg' }] },
+  title: { fontFamily: F.caps, fontSize: 26, color: C.ink, textAlign: 'center' },
+  rule: { height: 1, backgroundColor: C.inkSoft, opacity: 0.45, marginTop: 6, marginBottom: 14 },
+  label: { fontFamily: F.italic, fontSize: 16, color: C.inkSoft, marginTop: 10, marginBottom: 8 },
+  choices: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  choice: { paddingVertical: 6, paddingHorizontal: 14, borderWidth: 1, borderColor: C.inkFaint, borderRadius: 3 },
+  choiceOn: { backgroundColor: C.rubric, borderColor: C.rubric },
+  choiceText: { fontFamily: F.body, fontSize: 16, color: C.ink },
+  choiceTextOn: { color: C.paper },
+  done: { alignSelf: 'center', marginTop: 22 },
+  doneText: { fontFamily: F.hand, fontSize: 24, color: C.rubric },
+});

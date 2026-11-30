@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
+import { feel } from '../lib/settings';
 import { play } from '../lib/sound';
 import { C, F } from '../theme';
 
@@ -16,7 +17,7 @@ export function Cover({ width, height, onOpened }: { width: number; height: numb
     if (opening) return;
     setOpening(true);
     play('cover');
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    feel(Haptics.ImpactFeedbackStyle.Medium);
     turn.set(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }, (done) => {
       if (done) scheduleOnRN(onOpened);
     }));
