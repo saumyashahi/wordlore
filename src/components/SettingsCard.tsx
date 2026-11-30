@@ -70,7 +70,7 @@ export function SettingsCard({
           <Text style={styles.label}>Power of the reading glass</Text>
           <View style={styles.choices}>
             {GLASS_POWERS.map((z) => (
-              <Choice key={z} label={`${z}×`} selected={settings.glassZoom === z} onPress={() => update({ glassZoom: z })} />
+              <Choice key={z} label={`${z.toFixed(1)}×`} selected={Math.abs(settings.glassZoom - z) < 0.01} onPress={() => update({ glassZoom: z })} />
             ))}
           </View>
 

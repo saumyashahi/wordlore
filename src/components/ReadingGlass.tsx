@@ -26,7 +26,8 @@ const WOOD = ['#2a160b', '#6b3d1f', '#8a5430', '#5a3119', '#24130a'] as const;
  * through to the book, so pages turn exactly as they do without the glass.
  *
  * The knurled brass knob on the rim is a screw: circle a finger around it, clockwise for more
- * power, anticlockwise for less, with a felt click every quarter step. While it turns, the
+ * power, anticlockwise for less. The power reads in tenths as it turns (2.0×, 2.1×…), on the
+ * knob and large in the lens, with a felt click at each tenth. While it turns, the
  * lens scales what it already shows; on release it settles on the step and sets the type again.
  *
  * The lens doesn't stretch a picture of the page: it sets the same page again at the
@@ -175,6 +176,12 @@ export function ReadingGlass({
         <View style={[StyleSheet.absoluteFill, styles.tint]} />
         <View style={styles.edge} />
         <View style={styles.glint} />
+        {/* the power, large in the lens while the screw turns */}
+        {turning !== null && (
+          <Text allowFontScaling={false} style={styles.power}>
+            {turning.toFixed(1)}×
+          </Text>
+        )}
       </View>
 
       <View style={styles.rimShadow} pointerEvents="none" />
@@ -204,7 +211,7 @@ export function ReadingGlass({
             </Svg>
           </Animated.View>
           <Text allowFontScaling={false} style={styles.knobText} pointerEvents="none">
-            {turning ?? zoom}×
+            {(turning ?? zoom).toFixed(1)}×
           </Text>
         </View>
       </GestureDetector>
@@ -334,6 +341,16 @@ function makeStyles({ R, g, RIM, GRIP, KNOB, HANDLE, EDGE, KNOB_AT, BOX, GRAB_AT
       shadowOffset: { width: 1, height: 2 },
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    power: {
+      position: 'absolute',
+      top: R * 0.18,
+      alignSelf: 'center',
+      fontFamily: F.caps,
+      fontSize: 20 * Math.max(1, g),
+      color: 'rgba(60,35,10,0.78)',
+      textShadowColor: 'rgba(255,245,220,0.9)',
+      textShadowRadius: 4,
     },
     knobText: { fontFamily: F.caps, fontSize: 11 * Math.max(1, g), color: '#2a1a08', marginTop: 6 * g },
     collar: { width: 16 * g, height: 12 * g, borderRadius: 3 * g, overflow: 'hidden' },

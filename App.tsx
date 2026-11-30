@@ -70,15 +70,17 @@ export default function App() {
 const SPINE = 10;
 const FORE_EDGE = 20;
 const BELOW = 92;
-// below this width the bottom bar shows icons only, so its buttons and the ribbon all fit
+// below this width the bottom bar shows icons only, so its buttons all fit
 const COMPACT_WIDTH = 360;
+// the ribbon is bound in at the spine and lies down the inner margin, clear of the text
+const RIBBON_LEFT = 3;
+// the bar starts this far in, leaving room for the ribbon's tail to hang by the spine
+const BAR_LEFT = 64;
 
-/** Where the bar's buttons end and begin, so the ribbon's tail can hang in the gap between them. */
+/** Where the bar's buttons sit, so the tour can point at them. */
 function barLayout(screenW: number) {
   const compact = screenW < COMPACT_WIDTH;
-  const settingsRight = compact ? 26 + 30 + 28 + 24 : 26 + 30 + 8 + 32 + 28 + 24 + 8 + 58;
-  const glassLeft = screenW - 18 - 34;
-  return { compact, settingsCenter: compact ? 26 + 30 + 28 + 12 : 150, tailCenter: (settingsRight + glassLeft) / 2 };
+  return { compact, seekCenter: BAR_LEFT + 15, settingsCenter: compact ? BAR_LEFT + 30 + 28 + 12 : BAR_LEFT + 124 };
 }
 
 function useBookSize() {
@@ -253,8 +255,6 @@ function Library({
   // where things sit on screen, so the tour can point at them
   const top = insets.top + 12;
   const bar = barLayout(screenW);
-  // the ribbon's tail hangs midway between Settings and the reading glass, on any width
-  const ribbonRight = Math.min(width * 0.4, SPINE + width - (bar.tailCenter + 8));
   const barY = screenH - BELOW + (BELOW - insets.bottom) / 2;
   const targets = useMemo<TourTargets>(
     () => ({
@@ -264,12 +264,12 @@ function Library({
       ],
       pageEdge: { x: SPINE + width * 0.85, y: top + height * 0.5 },
       tabs: { x: SPINE + width - 6, y: top + height * 0.5 },
-      ribbon: { x: SPINE + width - ribbonRight - 8, y: top + height + 20 },
-      seek: { x: 41, y: barY },
+      ribbon: { x: SPINE + RIBBON_LEFT + 7, y: top + height + 20 },
+      seek: { x: bar.seekCenter, y: barY },
       settings: { x: bar.settingsCenter, y: barY },
       glass: { x: screenW - 35, y: barY },
     }),
-    [width, height, top, barY, screenW, ribbonRight, bar.settingsCenter],
+    [width, height, top, barY, screenW, bar.seekCenter, bar.settingsCenter],
   );
 
   return (
@@ -281,7 +281,7 @@ function Library({
         {!trail && (
           <Ribbon
             bookHeight={height}
-            right={ribbonRight}
+            left={RIBBON_LEFT}
             onPage={!coverShut && current === bookmark}
             onPress={() => book.current?.goTo(bookmark)}
             onLongPress={layBookmark}
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 28,
-    paddingLeft: 26,
+    paddingLeft: BAR_LEFT,
   },
   rail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BELOW + 8 },
   loupe: { marginLeft: 'auto', marginRight: 18 },

@@ -4,7 +4,8 @@
  * downward) raises the power. Near the centre the angle is meaningless, so the finger is
  * ignored there and the turn re-anchors when it comes back out, instead of jumping.
  */
-export const SCREW = { min: 1.25, max: 3.5, step: 0.25, turnPower: 1.25, deadZone: 7 };
+// power reads and clicks in tenths (2.0×, 2.1×, 2.2×…); one full turn adds 1.2×
+export const SCREW = { min: 1.2, max: 3.5, step: 0.1, turnPower: 1.2, deadZone: 7 };
 
 export type ScrewState = { power: number; angle: number; turned: number };
 
@@ -28,7 +29,7 @@ export function turnScrew(s: ScrewState, x: number, y: number, center: number): 
 /** The step a power settles on when the finger lifts. */
 export function snapScrew(power: number): number {
   'worklet';
-  return Math.round(power / SCREW.step) * SCREW.step;
+  return Math.round(Math.round(power / SCREW.step) * SCREW.step * 100) / 100; // no 2.3000000000000003
 }
 
 function angleOf(x: number, y: number, center: number): number {
