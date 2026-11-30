@@ -7,7 +7,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useDictionary } from '../lib/context';
 import { FRONT_PAGES } from '../lib/layout';
-import { feelTick, GLASS_RANGE } from '../lib/settings';
+import { feelTick } from '../lib/settings';
+import { snapScrew, startScrew, turnScrew } from '../lib/screw';
 import { C, F } from '../theme';
 import { DictPage } from './DictPage';
 import { BookPage } from './PageContent';
@@ -83,26 +84,22 @@ export function ReadingGlass({
     hitSlop: 18,
     onBegin: (e) => {
       'worklet';
-      lastAngle.set(Math.atan2(e.y - KNOB / 2, e.x - KNOB / 2));
+      const st = startScrew(live.get(), e.x, e.y, KNOB / 2);
+      lastAngle.set(st.angle);
     },
     onUpdate: (e) => {
       'worklet';
-      const a = Math.atan2(e.y - KNOB / 2, e.x - KNOB / 2);
-      let d = a - lastAngle.get();
-      if (d > Math.PI) d -= 2 * Math.PI; // the shorter way round
-      if (d < -Math.PI) d += 2 * Math.PI;
-      lastAngle.set(a);
       const before = live.get();
-      const next = Math.min(GLASS_RANGE.max, Math.max(GLASS_RANGE.min, before + (d / (2 * Math.PI)) * TURN_POWER));
-      if (next === before) return; // at the end of its travel, the screw stops turning
-      turned.set(turned.get() + d);
-      live.set(next);
-      const step = GLASS_RANGE.step;
-      if (Math.round(next / step) !== Math.round(before / step)) scheduleOnRN(detent, Math.round(next / step) * step);
+      const st = turnScrew({ power: before, angle: lastAngle.get(), turned: turned.get() }, e.x, e.y, KNOB / 2);
+      lastAngle.set(st.angle);
+      if (st.power === before) return;
+      turned.set(st.turned);
+      live.set(st.power);
+      if (snapScrew(st.power) !== snapScrew(before)) scheduleOnRN(detent, snapScrew(st.power));
     },
     onFinalize: () => {
       'worklet';
-      const snapped = Math.round(live.get() / GLASS_RANGE.step) * GLASS_RANGE.step;
+      const snapped = snapScrew(live.get());
       live.set(withTiming(snapped, { duration: 120 }));
       scheduleOnRN(settle, snapped);
     },
@@ -217,7 +214,6 @@ export function ReadingGlass({
 
 const X0 = { x: 0, y: 0 };
 const X1 = { x: 1, y: 0 };
-const TURN_POWER = 1.25; // one full turn of the screw adds this much power
 const RIDGES = Array.from({ length: 20 }, (_, i) => (i / 20) * 2 * Math.PI);
 
 /** Lens radius for a page this wide: about a quarter of the page, within reason. */

@@ -12,7 +12,6 @@ export type Settings = {
 };
 
 export const GLASS_POWERS = [1.5, 2, 2.5, 3]; // presets offered in Settings
-export const GLASS_RANGE = { min: 1.25, max: 3.5, step: 0.25 }; // what the knob can be turned to
 
 export const VOLUME_LEVELS: Record<Volume, number> = { off: 0, soft: 0.35, medium: 0.7, loud: 1 };
 export const DEFAULT_SETTINGS: Settings = { volume: 'loud', playInSilentMode: false, haptics: true, glassZoom: 2, toured: false };

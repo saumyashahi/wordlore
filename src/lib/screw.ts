@@ -1,0 +1,39 @@
+/**
+ * The reading glass's power screw, as plain math so it can be tested off the phone.
+ * The knob turns with the finger's angle around its centre: clockwise on screen (y grows
+ * downward) raises the power. Near the centre the angle is meaningless, so the finger is
+ * ignored there and the turn re-anchors when it comes back out, instead of jumping.
+ */
+export const SCREW = { min: 1.25, max: 3.5, step: 0.25, turnPower: 1.25, deadZone: 7 };
+
+export type ScrewState = { power: number; angle: number; turned: number };
+
+export function startScrew(power: number, x: number, y: number, center: number): ScrewState {
+  'worklet';
+  return { power, angle: angleOf(x, y, center), turned: 0 };
+}
+
+export function turnScrew(s: ScrewState, x: number, y: number, center: number): ScrewState {
+  'worklet';
+  const a = angleOf(x, y, center);
+  if (Number.isNaN(a) || Number.isNaN(s.angle)) return { ...s, angle: a }; // (re-)anchor, no turn
+  let d = a - s.angle;
+  if (d > Math.PI) d -= 2 * Math.PI; // always the shorter way round
+  if (d < -Math.PI) d += 2 * Math.PI;
+  const power = Math.min(SCREW.max, Math.max(SCREW.min, s.power + (d / (2 * Math.PI)) * SCREW.turnPower));
+  // at either end of its travel the screw stops: the knob doesn't keep spinning
+  return { power, angle: a, turned: power === s.power ? s.turned : s.turned + d };
+}
+
+/** The step a power settles on when the finger lifts. */
+export function snapScrew(power: number): number {
+  'worklet';
+  return Math.round(power / SCREW.step) * SCREW.step;
+}
+
+function angleOf(x: number, y: number, center: number): number {
+  'worklet';
+  const dx = x - center;
+  const dy = y - center;
+  return Math.hypot(dx, dy) < SCREW.deadZone ? NaN : Math.atan2(dy, dx);
+}
