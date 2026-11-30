@@ -14,10 +14,14 @@ const R = 82; // lens radius
 const ZOOM = 2.1;
 const RIM = 7;
 
+const LIFT = R + 28; // the lens floats this far above the fingertip, so the finger never hides the text
+
 /**
- * A brass reading glass to slide over the page. The lens doesn't stretch a picture
- * of the page: it sets the same page again at ZOOM size and shows the part beneath it,
- * so the magnified type is as crisp as the original.
+ * A brass reading glass that follows the finger. Touch anywhere on the page and the
+ * lens shows what is under your fingertip, floating just above it (or just below, near
+ * the top edge). The lens doesn't stretch a picture of the page: it sets the same page
+ * again at ZOOM size, so the magnified type is as crisp as the original. Everything
+ * moves on the UI thread; nothing re-renders while you drag.
  */
 export function ReadingGlass({
   k,
@@ -31,66 +35,72 @@ export function ReadingGlass({
   highlight?: string;
 }) {
   const { layout } = useDictionary();
-  const x = useSharedValue(width / 2);
-  const y = useSharedValue(height * 0.38);
-  const start = useSharedValue({ x: 0, y: 0 });
+  // the point being magnified (under the finger)
+  const fx = useSharedValue(width / 2);
+  const fy = useSharedValue(height * 0.45);
   const shown = useSharedValue(0);
 
   useEffect(() => {
-    shown.set(withTiming(1, { duration: 260, easing: Easing.out(Easing.back(1.6)) }));
+    shown.set(withTiming(1, { duration: 240, easing: Easing.out(Easing.back(1.6)) }));
   }, [shown]);
 
-  const drag = usePanGesture({
+  const follow = usePanGesture({
     minDistance: 0,
-    onBegin: () => {
+    onBegin: (e) => {
       'worklet';
-      start.set({ x: x.get(), y: y.get() });
+      // glide to where the finger lands, then track it exactly
+      fx.set(withTiming(Math.min(width, Math.max(0, e.x)), { duration: 90 }));
+      fy.set(withTiming(Math.min(height, Math.max(0, e.y)), { duration: 90 }));
     },
     onUpdate: (e) => {
       'worklet';
-      x.set(Math.min(width, Math.max(0, start.get().x + e.translationX)));
-      y.set(Math.min(height, Math.max(0, start.get().y + e.translationY)));
+      fx.set(Math.min(width, Math.max(0, e.x)));
+      fy.set(Math.min(height, Math.max(0, e.y)));
     },
   });
 
-  const glass = useAnimatedStyle(() => ({
-    opacity: shown.get(),
-    transform: [{ translateX: x.get() - R }, { translateY: y.get() - R }, { scale: 0.6 + 0.4 * shown.get() }],
-  }));
-  // the enlarged page, slid so the point under the lens centre sits at the centre
+  const glass = useAnimatedStyle(() => {
+    const ly = fy.get() - LIFT < R * 0.4 ? fy.get() + LIFT : fy.get() - LIFT; // flip below near the top
+    return {
+      opacity: shown.get(),
+      transform: [{ translateX: fx.get() - R }, { translateY: ly - R }, { scale: 0.6 + 0.4 * shown.get() }],
+    };
+  });
+  // the enlarged page, slid so the point under the finger sits at the lens centre
   const view = useAnimatedStyle(() => ({
-    transform: [{ translateX: R - x.get() * ZOOM }, { translateY: R - y.get() * ZOOM }],
+    transform: [{ translateX: R - fx.get() * ZOOM }, { translateY: R - fy.get() * ZOOM }],
   }));
 
   const dict = layout.pages[k - FRONT_PAGES];
 
   return (
-    <GestureDetector gesture={drag}>
-      <Animated.View style={[styles.glass, glass]}>
-        <View style={styles.handle} />
-        <View style={styles.lens}>
-          <Animated.View style={[styles.view, { width: width * ZOOM, height: height * ZOOM }, view]}>
-            <Paper seed={k} />
-            {dict ? (
-              <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={ZOOM} />
-            ) : (
-              <View style={[styles.scaled, { width, height, transform: [{ scale: ZOOM }] }]}>
-                <BookPage k={k} />
-              </View>
-            )}
-          </Animated.View>
-          {/* curved glass: a soft highlight and a darker edge */}
-          <LinearGradient
-            colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)', 'rgba(60,40,20,0.18)']}
-            locations={[0, 0.45, 1]}
-            start={{ x: 0.15, y: 0.1 }}
-            end={{ x: 0.85, y: 0.95 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-        </View>
-        <View style={styles.rim} pointerEvents="none" />
-      </Animated.View>
+    <GestureDetector gesture={follow}>
+      <View style={[styles.surface, { width, height }]}>
+        <Animated.View style={[styles.glass, glass]} pointerEvents="none">
+          <View style={styles.handle} />
+          <View style={styles.lens}>
+            <Animated.View style={[styles.view, { width: width * ZOOM, height: height * ZOOM }, view]}>
+              <Paper seed={k} />
+              {dict ? (
+                <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={ZOOM} />
+              ) : (
+                <View style={[styles.scaled, { width, height, transform: [{ scale: ZOOM }] }]}>
+                  <BookPage k={k} />
+                </View>
+              )}
+            </Animated.View>
+            {/* curved glass: a soft highlight and a darker edge */}
+            <LinearGradient
+              colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)', 'rgba(60,40,20,0.18)']}
+              locations={[0, 0.45, 1]}
+              start={{ x: 0.15, y: 0.1 }}
+              end={{ x: 0.85, y: 0.95 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+          <View style={styles.rim} />
+        </Animated.View>
+      </View>
     </GestureDetector>
   );
 }
@@ -98,9 +108,10 @@ export function ReadingGlass({
 const D = R * 2;
 const EDGE = R + R * Math.SQRT1_2; // where the rim meets a 45° line from the centre
 const HANDLE = 84;
-const BOX = EDGE + HANDLE * Math.SQRT1_2 + 12; // big enough that the handle can be grabbed too
+const BOX = EDGE + HANDLE * Math.SQRT1_2 + 12;
 
 const styles = StyleSheet.create({
+  surface: { position: 'absolute', left: 0, top: 0 },
   glass: { position: 'absolute', left: 0, top: 0, width: BOX, height: BOX },
   lens: { width: D, height: D, borderRadius: R, overflow: 'hidden', backgroundColor: C.paper },
   view: { position: 'absolute', left: 0, top: 0 },
