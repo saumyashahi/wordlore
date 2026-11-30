@@ -9,6 +9,16 @@ export const SCREW = { min: 1.2, max: 3.5, step: 0.1, turnPower: 1.2, deadZone: 
 
 export type ScrewState = { power: number; angle: number; turned: number };
 
+// Must come before the worklets that use it: the worklets plugin turns each worklet into a
+// value captured when the module loads, so a helper declared below would be captured as
+// undefined, and calling it on the UI thread crashes the app.
+function angleOf(x: number, y: number, center: number): number {
+  'worklet';
+  const dx = x - center;
+  const dy = y - center;
+  return Math.hypot(dx, dy) < SCREW.deadZone ? NaN : Math.atan2(dy, dx);
+}
+
 export function startScrew(power: number, x: number, y: number, center: number): ScrewState {
   'worklet';
   return { power, angle: angleOf(x, y, center), turned: 0 };
@@ -30,11 +40,4 @@ export function turnScrew(s: ScrewState, x: number, y: number, center: number): 
 export function snapScrew(power: number): number {
   'worklet';
   return Math.round(Math.round(power / SCREW.step) * SCREW.step * 100) / 100; // no 2.3000000000000003
-}
-
-function angleOf(x: number, y: number, center: number): number {
-  'worklet';
-  const dx = x - center;
-  const dy = y - center;
-  return Math.hypot(dx, dy) < SCREW.deadZone ? NaN : Math.atan2(dy, dx);
 }
