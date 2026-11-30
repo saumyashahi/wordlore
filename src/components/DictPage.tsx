@@ -6,9 +6,14 @@ import { PAGE_PAD, startsLetter, TYPE, type DictPage as Page } from '../lib/layo
 import { C, F } from '../theme';
 import { Highlight } from './Highlight';
 
-/** One two-column page of the dictionary, read from SQLite when it comes near. */
-export function DictPage({ page, folio, highlight }: { page: Page; folio: number; highlight?: string }) {
+/**
+ * One two-column page of the dictionary, read from SQLite when it comes near.
+ * `zoom` sets the page at a larger size (for the reading glass): every measurement
+ * scales together, so lines break exactly as on the page beneath and type stays sharp.
+ */
+export function DictPage({ page, folio, highlight, zoom = 1 }: { page: Page; folio: number; highlight?: string; zoom?: number }) {
   const { db, index, layout } = useDictionary();
+  const styles = stylesFor(zoom);
   const [entries, setEntries] = useState<Entry[] | null>(null);
 
   useEffect(() => {
@@ -20,11 +25,11 @@ export function DictPage({ page, folio, highlight }: { page: Page; folio: number
   }, [db, page.from, page.to]);
 
   const column = (from: number, to: number) => (
-    <View style={[styles.column, { width: layout.colWidth }]}>
+    <View style={[styles.column, { width: layout.colWidth * zoom }]}>
       {entries?.slice(from - page.from, to - page.from).map((e) => (
         <View key={e.id}>
-          {startsLetter(index, e.id) && <LetterHeading letter={e.word[0]} />}
-          <EntryText entry={e} highlighted={highlight === e.word} charWidth={layout.charWidth} />
+          {startsLetter(index, e.id) && <LetterHeading letter={e.word[0]} styles={styles} />}
+          <EntryText entry={e} highlighted={highlight === e.word} charWidth={layout.charWidth * zoom} styles={styles} />
         </View>
       ))}
     </View>
@@ -48,7 +53,9 @@ export function DictPage({ page, folio, highlight }: { page: Page; folio: number
   );
 }
 
-function LetterHeading({ letter }: { letter: string }) {
+type Styles = ReturnType<typeof stylesFor>;
+
+function LetterHeading({ letter, styles }: { letter: string; styles: Styles }) {
   return (
     <View style={styles.heading}>
       <Text style={styles.headingLetter}>{letter.toUpperCase()}</Text>
@@ -56,13 +63,13 @@ function LetterHeading({ letter }: { letter: string }) {
   );
 }
 
-function EntryText({ entry, highlighted, charWidth }: { entry: Entry; highlighted: boolean; charWidth: number }) {
+function EntryText({ entry, highlighted, charWidth, styles }: { entry: Entry; highlighted: boolean; charWidth: number; styles: Styles }) {
   const multi = entry.body.length > 1;
   return (
     <View style={styles.entry}>
       {highlighted && (
         <View style={styles.highlight}>
-          <Highlight width={(entry.word.length + 1) * charWidth * 1.12} height={TYPE.line + 3} />
+          <Highlight width={(entry.word.length + 1) * charWidth * 1.12} height={styles.text.lineHeight + 3} />
         </View>
       )}
       <Text style={styles.text}>
@@ -92,7 +99,7 @@ function EntryText({ entry, highlighted, charWidth }: { entry: Entry; highlighte
 /** Shared with the calibration pass in App, so measurement and rendering use identical type. */
 export const ENTRY_TEXT = { fontFamily: F.text, fontSize: TYPE.size, lineHeight: TYPE.line } as const;
 
-const styles = StyleSheet.create({
+const BASE = {
   page: {
     flex: 1,
     paddingTop: PAGE_PAD.top,
@@ -106,7 +113,7 @@ const styles = StyleSheet.create({
   rule: { height: 1, backgroundColor: C.inkSoft, opacity: 0.45, marginTop: 3, marginBottom: 4 },
   columns: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', overflow: 'hidden' },
   column: { overflow: 'hidden' },
-  columnRule: { width: StyleSheet.hairlineWidth, backgroundColor: C.inkFaint, opacity: 0.6 },
+  columnRule: { width: 0.5, backgroundColor: C.inkFaint, opacity: 0.6 },
   heading: { height: TYPE.line * 3.2, alignItems: 'center', justifyContent: 'center' },
   headingLetter: { fontFamily: F.caps, fontSize: 30, lineHeight: 34, color: C.rubric },
   entry: { marginBottom: TYPE.line * 0.3 },
@@ -121,4 +128,23 @@ const styles = StyleSheet.create({
   example: { fontFamily: F.textItalic, color: C.inkSoft },
   ety: { color: C.inkSoft },
   folio: { position: 'absolute', bottom: 8, left: 0, right: 10, textAlign: 'center', fontFamily: F.body, fontSize: 12, color: C.inkFaint },
-});
+} as const;
+
+const UNSCALED = new Set(['opacity', 'flex']);
+const cache = new Map<number, ReturnType<typeof scaled>>();
+
+function scaled(z: number) {
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [name, style] of Object.entries(BASE)) {
+    out[name] = Object.fromEntries(
+      Object.entries(style).map(([k, v]) => [k, typeof v === 'number' && !UNSCALED.has(k) ? v * z : v]),
+    );
+  }
+  return StyleSheet.create(out as unknown as typeof BASE);
+}
+
+function stylesFor(z: number) {
+  let s = cache.get(z);
+  if (!s) cache.set(z, (s = scaled(z)));
+  return s;
+}

@@ -28,6 +28,7 @@ import { Ribbon } from './src/components/Ribbon';
 import { SearchSlip, type SearchOutcome } from './src/components/SearchSlip';
 import { ThumbIndex } from './src/components/ThumbIndex';
 import { SeekRail } from './src/components/SeekRail';
+import { ReadingGlass } from './src/components/ReadingGlass';
 import { C, F } from './src/theme';
 
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
@@ -157,6 +158,7 @@ function Library({
   const trailLetters = useMemo(() => (trail ? nextLetters(index, trail) : []), [index, trail]);
   const [settings, setSettings] = useState(savedSettings);
   const [tuning, setTuning] = useState(false);
+  const [magnifying, setMagnifying] = useState(false);
 
   const onSettle = useCallback((page: number) => {
     setCurrent(page);
@@ -208,6 +210,9 @@ function Library({
             onLongPress={layBookmark}
           />
         )}
+        {magnifying && !coverShut && (
+          <ReadingGlass k={current} width={width} height={height} highlight={highlight?.page === current ? highlight.word : undefined} />
+        )}
         {coverShut && <Cover width={width} height={height} onOpened={() => setCoverShut(false)} />}
       </View>
 
@@ -235,6 +240,13 @@ function Library({
           <Pressable onPress={() => setTuning(true)} style={styles.glass} hitSlop={12}>
             <Text style={styles.prefsIcon}>❧</Text>
             <Text style={styles.glassLabel}>settings</Text>
+          </Pressable>
+          <Pressable onPress={() => setMagnifying((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
+            <Svg width={34} height={34} viewBox="0 0 34 34">
+              <Circle cx={13} cy={13} r={9.5} stroke={C.gold} strokeWidth={magnifying ? 3.4 : 2.4} fill={magnifying ? 'rgba(201,162,74,0.35)' : 'rgba(201,162,74,0.12)'} />
+              <Line x1={20} y1={20} x2={31} y2={31} stroke="#6b4226" strokeWidth={5} strokeLinecap="round" />
+              <Line x1={20} y1={20} x2={31} y2={31} stroke={C.gold} strokeWidth={1.4} strokeLinecap="round" />
+            </Svg>
           </Pressable>
         </View>
       )}
@@ -269,6 +281,7 @@ const styles = StyleSheet.create({
     paddingLeft: 26,
   },
   rail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BELOW + 8 },
+  loupe: { marginLeft: 'auto', marginRight: 18 },
   prefsIcon: { fontFamily: F.body, color: C.gold, fontSize: 24, lineHeight: 28 },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   glassLabel: { fontFamily: F.italic, color: C.gold, fontSize: 18 },
