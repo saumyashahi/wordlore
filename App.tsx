@@ -1,14 +1,18 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { IMFellEnglish_400Regular, IMFellEnglish_400Regular_Italic } from '@expo-google-fonts/im-fell-english';
-import { IMFellEnglishSC_400Regular } from '@expo-google-fonts/im-fell-english-sc';
-import { Caveat_500Medium } from '@expo-google-fonts/caveat';
+// per-weight imports, so only the faces we use are bundled
+import { IMFellEnglish_400Regular } from '@expo-google-fonts/im-fell-english/400Regular';
+import { IMFellEnglish_400Regular_Italic } from '@expo-google-fonts/im-fell-english/400Regular_Italic';
+import { IMFellEnglishSC_400Regular } from '@expo-google-fonts/im-fell-english-sc/400Regular';
+import { Caveat_500Medium } from '@expo-google-fonts/caveat/500Medium';
+import { EBGaramond_400Regular } from '@expo-google-fonts/eb-garamond/400Regular';
+import { EBGaramond_400Regular_Italic } from '@expo-google-fonts/eb-garamond/400Regular_Italic';
+import { EBGaramond_700Bold } from '@expo-google-fonts/eb-garamond/700Bold';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { firstOfLetter, findWord, loadEntries, loadIndex, type Index } from './src/lib/dictionary';
@@ -33,6 +37,9 @@ export default function App() {
     IMFellEnglish_400Regular_Italic,
     IMFellEnglishSC_400Regular,
     Caveat_500Medium,
+    EBGaramond_400Regular,
+    EBGaramond_400Regular_Italic,
+    EBGaramond_700Bold,
   });
 
   useEffect(() => preloadSounds(), []);
@@ -42,7 +49,7 @@ export default function App() {
       <SafeAreaProvider>
         <StatusBar style="light" />
         <View style={styles.desk}>
-          <LinearGradient colors={[C.deskLight, C.desk]} style={StyleSheet.absoluteFill} />
+          <Image source={require('./assets/textures/desk.jpg')} style={[StyleSheet.absoluteFill, styles.deskImage]} resizeMode="cover" />
           {fontsLoaded && (
             <Suspense fallback={null}>
               <SQLiteProvider databaseName={DB_NAME} assetSource={{ assetId: require('./assets/dictionary.db') }} useSuspense>
@@ -202,6 +209,7 @@ function Library({
 
 const styles = StyleSheet.create({
   desk: { flex: 1, backgroundColor: C.desk },
+  deskImage: { width: '100%', height: '100%' },
   measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   spine: {
     position: 'absolute',

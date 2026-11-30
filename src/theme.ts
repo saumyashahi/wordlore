@@ -22,4 +22,8 @@ export const F = {
   italic: 'IMFellEnglish_400Regular_Italic',
   caps: 'IMFellEnglishSC_400Regular',
   hand: 'Caveat_500Medium',
+  // crisp old-style face for the dense dictionary text; IM Fell stays for display
+  text: 'EBGaramond_400Regular',
+  textItalic: 'EBGaramond_400Regular_Italic',
+  textBold: 'EBGaramond_700Bold',
 };

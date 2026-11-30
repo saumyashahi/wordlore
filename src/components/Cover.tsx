@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,8 +33,9 @@ export function Cover({ width, height, onOpened }: { width: number; height: numb
       <Pressable style={StyleSheet.absoluteFill} onPress={open}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#5a3a24' }]} />
         <Animated.View style={[StyleSheet.absoluteFill, outside]}>
+          <Image source={require('../../assets/textures/leather.jpg')} style={[StyleSheet.absoluteFill, styles.fill]} resizeMode="stretch" />
           <LinearGradient
-            colors={[C.leather, '#5c301b', C.leatherDark]}
+            colors={['rgba(255,220,170,0.10)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.35)']}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 0.9, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -74,10 +75,11 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 4, height: 6 },
   },
+  fill: { width: '100%', height: '100%' },
   frame: { flex: 1, margin: 22, borderWidth: 2, borderColor: C.gold, padding: 6, borderRadius: 3 },
   innerFrame: { flex: 1, borderWidth: 1, borderColor: C.goldDim, alignItems: 'center', justifyContent: 'center' },
   ornament: { fontFamily: F.body, color: C.gold, fontSize: 26 },
-  title: { fontFamily: F.caps, color: C.gold, fontSize: 44, letterSpacing: 6, marginTop: 12 },
+  title: { fontFamily: F.caps, color: C.gold, fontSize: 44, letterSpacing: 6, marginTop: 12, opacity: 0.9, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
   bar: { width: 120, height: 1, backgroundColor: C.gold, marginVertical: 14 },
   sub: { fontFamily: F.italic, color: C.gold, fontSize: 18 },
   hint: { position: 'absolute', bottom: 46, alignSelf: 'center', fontFamily: F.italic, color: C.goldDim, fontSize: 15 },

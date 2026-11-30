@@ -62,7 +62,7 @@ function EntryText({ entry, highlighted, charWidth }: { entry: Entry; highlighte
     <View style={styles.entry}>
       {highlighted && (
         <View style={styles.highlight}>
-          <Highlight width={(entry.word.length + 1) * charWidth * (TYPE.head / TYPE.size) * 1.05} height={TYPE.line + 3} />
+          <Highlight width={(entry.word.length + 1) * charWidth * 1.12} height={TYPE.line + 3} />
         </View>
       )}
       <Text style={styles.text}>
@@ -90,7 +90,7 @@ function EntryText({ entry, highlighted, charWidth }: { entry: Entry; highlighte
 }
 
 /** Shared with the calibration pass in App, so measurement and rendering use identical type. */
-export const ENTRY_TEXT = { fontFamily: F.body, fontSize: TYPE.size, lineHeight: TYPE.line } as const;
+export const ENTRY_TEXT = { fontFamily: F.text, fontSize: TYPE.size, lineHeight: TYPE.line } as const;
 
 const styles = StyleSheet.create({
   page: {
@@ -112,13 +112,13 @@ const styles = StyleSheet.create({
   entry: { marginBottom: TYPE.line * 0.3 },
   highlight: { position: 'absolute', left: 0, top: -1 },
   text: { ...ENTRY_TEXT, color: C.ink, textAlign: 'left' },
-  head: { fontSize: TYPE.head, color: C.ink, letterSpacing: 0.2, textShadowColor: C.ink, textShadowRadius: 0.6 },
+  head: { fontFamily: F.textBold, fontSize: TYPE.head, color: C.ink },
   fleuron: { color: C.rubric },
   ipa: { color: C.inkSoft },
-  pos: { fontFamily: F.italic, color: C.inkSoft },
+  pos: { fontFamily: F.textItalic, color: C.inkSoft },
   sep: { color: C.inkFaint },
-  num: { fontFamily: F.caps, color: C.rubric },
-  example: { fontFamily: F.italic, color: C.inkSoft },
-  ety: { color: C.inkFaint },
+  num: { fontFamily: F.textBold, color: C.rubric },
+  example: { fontFamily: F.textItalic, color: C.inkSoft },
+  ety: { color: C.inkSoft },
   folio: { position: 'absolute', bottom: 8, left: 0, right: 10, textAlign: 'center', fontFamily: F.body, fontSize: 12, color: C.inkFaint },
 });

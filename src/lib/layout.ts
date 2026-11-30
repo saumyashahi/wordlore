@@ -1,6 +1,6 @@
 import type { Index } from './dictionary';
 
-export const TYPE = { size: 10.5, line: 13, head: 12 };
+export const TYPE = { size: 11.5, line: 13.5, head: 11.5 };
 export const PAGE_PAD = { top: 14, bottom: 26, left: 20, right: 26, gap: 10, header: 26 };
 const ENTRY_GAP = 0.3; // lines of space after each entry
 const HEADING = 3.2; // lines taken by a letter heading

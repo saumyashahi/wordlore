@@ -12,17 +12,35 @@ const SOURCES = {
 type Source = keyof typeof SOURCES;
 export type SoundName = 'flip' | 'riffle' | 'cover';
 
-const players: Partial<Record<Source, AudioPlayer>> = {};
+const VOICES = 2; // players per sound, so quick turns can overlap
 const FLIPS: Source[] = ['flip1', 'flip2', 'flip3'];
+
+type Voice = { player: AudioPlayer; busy: boolean };
+const voices: Partial<Record<Source, Voice[]>> = {};
 let lastFlip = -1;
 
-export function preloadSounds() {
-  (Object.keys(SOURCES) as Source[]).forEach((name) => {
-    players[name] ??= createAudioPlayer(SOURCES[name]);
-  });
+/**
+ * Each voice is rewound as soon as it finishes, so the next play() starts
+ * immediately instead of waiting on a seek.
+ */
+function voicesFor(source: Source): Voice[] {
+  return (voices[source] ??= Array.from({ length: VOICES }, () => {
+    const voice: Voice = { player: createAudioPlayer(SOURCES[source]), busy: false };
+    voice.player.addListener('playbackStatusUpdate', (s) => {
+      if (s.didJustFinish) {
+        voice.player.pause();
+        voice.player.seekTo(0);
+        voice.busy = false;
+      }
+    });
+    return voice;
+  }));
 }
 
-/** Each page turn uses one of three recorded flips, never the same one twice in a row. */
+export function preloadSounds() {
+  (Object.keys(SOURCES) as Source[]).forEach(voicesFor);
+}
+
 function pick(name: SoundName): Source {
   if (name !== 'flip') return name;
   let i = Math.floor(Math.random() * FLIPS.length);
@@ -32,8 +50,9 @@ function pick(name: SoundName): Source {
 }
 
 export function play(name: SoundName) {
-  const source = pick(name);
-  const player = (players[source] ??= createAudioPlayer(SOURCES[source]));
-  player.seekTo(0);
-  player.play();
+  const pool = voicesFor(pick(name));
+  const voice = pool.find((v) => !v.busy) ?? pool[0];
+  if (voice.busy) voice.player.seekTo(0); // every voice is mid-sound: restart the oldest
+  voice.busy = true;
+  voice.player.play();
 }
