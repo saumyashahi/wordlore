@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -169,16 +169,21 @@ function Library({
     setHighlight((h) => (h && h.page !== page ? null : h));
   }, []);
 
+  // Turn the book a moment later: whatever the tap changed on screen (the seek rail's letters,
+  // the search slip closing) paints first instead of waiting behind the riffle, and quick taps
+  // (m, a, n…) settle into one riffle to the final place rather than three.
   useEffect(() => {
-    if (highlight) book.current?.goTo(highlight.page);
+    if (!highlight) return;
+    const wait = setTimeout(() => book.current?.goTo(highlight.page), 110);
+    return () => clearTimeout(wait);
   }, [highlight]);
 
   /** Turn to the first word beginning with `prefix` and mark it. */
   const thumbTo = useCallback(
     (prefix: string) => {
-      setTrail(prefix);
+      setTrail(prefix); // urgent: the letters on the rail update at once
       const { lo, hi } = prefixRange(index, prefix);
-      if (lo < hi) setHighlight({ word: index.words[lo], page: pageOfEntry(layout, lo) });
+      if (lo < hi) startTransition(() => setHighlight({ word: index.words[lo], page: pageOfEntry(layout, lo) }));
     },
     [index, layout],
   );

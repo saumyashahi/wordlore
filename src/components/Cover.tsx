@@ -52,7 +52,7 @@ export function Cover({ width, height, onOpened }: { width: number; height: numb
               <Text style={styles.ornament}>❦</Text>
               <Text style={styles.title}>WORDLORE</Text>
               <View style={styles.bar} />
-              <Text style={styles.sub}>A Dictionary of Curious Words</Text>
+              <Text style={styles.sub}>An Old School Dictionary</Text>
               <Text style={[styles.ornament, { marginTop: 24 }]}>✦ ✦ ✦</Text>
             </View>
           </View>

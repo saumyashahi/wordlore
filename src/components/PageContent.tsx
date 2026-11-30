@@ -19,7 +19,7 @@ function TitlePage() {
     <View style={[styles.page, styles.center]}>
       <Text style={styles.titleSmall}>The</Text>
       <Text style={styles.title}>Wordlore</Text>
-      <Text style={styles.titleSub}>A Dictionary of Curious Words</Text>
+      <Text style={styles.titleSub}>An Old School Dictionary</Text>
       <Text style={[styles.fleuron, { marginVertical: 28 }]}>❦</Text>
       <Text style={styles.titleNote}>Being a collection of words{'\n'}that carry their stories with them</Text>
       <Text style={styles.titleImprint}>MMXXVI</Text>
