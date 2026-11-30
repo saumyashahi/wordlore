@@ -18,8 +18,8 @@ function TitlePage() {
   return (
     <View style={[styles.page, styles.center]}>
       <Text maxFontSizeMultiplier={1.25} style={styles.titleSmall}>The</Text>
-      <Text maxFontSizeMultiplier={1.25} style={styles.title}>Wordlore</Text>
-      <Text maxFontSizeMultiplier={1.25} style={styles.titleSub}>An Old School Dictionary</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.25} style={styles.title}>Wordlore</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.25} style={styles.titleSub}>An Old School Dictionary</Text>
       <Text maxFontSizeMultiplier={1.25} style={[styles.fleuron, { marginVertical: 28 }]}>❦</Text>
       <Text maxFontSizeMultiplier={1.25} style={styles.titleNote}>Being a collection of words{'\n'}that carry their stories with them</Text>
       <Text maxFontSizeMultiplier={1.25} style={styles.titleImprint}>MMXXVI</Text>
@@ -49,7 +49,7 @@ function Colophon({ number }: { number: number }) {
 const HOW_TO: [string, string][] = [
   ['Turn a page', 'draw it aside from the right edge, or tap near the right or left edge.'],
   ['Thumb index', 'tap a letter on the edge, then the next letters below (m, a, n…) to close in on a word.'],
-  ['Ribbon', 'tap its tail to return to your place; hold it to mark this page.'],
+  ['Ribbon', 'tap its tail to return to your place; long-press it to mark this page.'],
   ['Seek', 'type a word; suggestions follow every letter, and slips of spelling are forgiven.'],
   ['Reading glass', 'tap the glass at the lower right, drag it by its handle, and turn its brass knob for more power.'],
   ['Settings', 'page sounds, silent mode, gentle taps, the glass, and this tour again.'],

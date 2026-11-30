@@ -76,9 +76,13 @@ export function Cover({
           <View style={styles.frame}>
             <View style={styles.innerFrame}>
               <Text style={styles.ornament}>❦</Text>
-              <Text style={styles.title}>WORDLORE</Text>
+              <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+                WORDLORE
+              </Text>
               <View style={styles.bar} />
-              <Text style={styles.sub}>An Old School Dictionary</Text>
+              <Text style={styles.sub} numberOfLines={1} adjustsFontSizeToFit>
+                An Old School Dictionary
+              </Text>
               <Text style={[styles.ornament, { marginTop: 24 }]}>✦ ✦ ✦</Text>
             </View>
           </View>
@@ -104,7 +108,7 @@ const styles = StyleSheet.create({
   },
   fill: { width: '100%', height: '100%' },
   frame: { flex: 1, margin: 22, borderWidth: 2, borderColor: C.gold, padding: 6, borderRadius: 3 },
-  innerFrame: { flex: 1, borderWidth: 1, borderColor: C.goldDim, alignItems: 'center', justifyContent: 'center' },
+  innerFrame: { flex: 1, borderWidth: 1, borderColor: C.goldDim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   ornament: { fontFamily: F.body, color: C.gold, fontSize: 26 },
   title: { fontFamily: F.caps, color: C.gold, fontSize: 44, letterSpacing: 6, marginTop: 12, opacity: 0.9, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
   bar: { width: 120, height: 1, backgroundColor: C.gold, marginVertical: 14 },

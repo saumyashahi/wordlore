@@ -6,6 +6,7 @@ import { C, F } from '../theme';
  * typed so far and only the letters that can come next in this dictionary.
  */
 export function SeekRail({
+  width,
   trail,
   letters,
   count,
@@ -13,6 +14,7 @@ export function SeekRail({
   onBack,
   onClose,
 }: {
+  width: number;
   trail: string;
   letters: string[];
   count: number;
@@ -20,6 +22,9 @@ export function SeekRail({
   onBack: () => void;
   onClose: () => void;
 }) {
+  // 13 tiles a row, so even all 26 letters fit in two rows on any width
+  const tile = Math.min(30, Math.floor((width - 24) / 13 - 3));
+  const tileSize = { width: tile, height: tile + 1 };
   return (
     <View style={styles.rail}>
       <View style={styles.header}>
@@ -37,7 +42,7 @@ export function SeekRail({
       </View>
       <View style={styles.letters}>
         {letters.map((c) => (
-          <Pressable key={c} onPress={() => onLetter(c)} style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]} hitSlop={2}>
+          <Pressable key={c} onPress={() => onLetter(c)} style={({ pressed }) => [styles.tile, tileSize, pressed && styles.tilePressed]} hitSlop={2}>
             <Text allowFontScaling={false} style={styles.tileText}>{c}</Text>
           </Pressable>
         ))}

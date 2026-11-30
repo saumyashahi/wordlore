@@ -70,8 +70,16 @@ export default function App() {
 const SPINE = 10;
 const FORE_EDGE = 20;
 const BELOW = 92;
-// the ribbon hangs this far in from the fore-edge: well clear of the reading-glass button below
-const RIBBON_RIGHT = 78;
+// below this width the bottom bar shows icons only, so its buttons and the ribbon all fit
+const COMPACT_WIDTH = 360;
+
+/** Where the bar's buttons end and begin, so the ribbon's tail can hang in the gap between them. */
+function barLayout(screenW: number) {
+  const compact = screenW < COMPACT_WIDTH;
+  const settingsRight = compact ? 26 + 30 + 28 + 24 : 26 + 30 + 8 + 32 + 28 + 24 + 8 + 58;
+  const glassLeft = screenW - 18 - 34;
+  return { compact, settingsCenter: compact ? 26 + 30 + 28 + 12 : 150, tailCenter: (settingsRight + glassLeft) / 2 };
+}
 
 function useBookSize() {
   const insets = useSafeAreaInsets();
@@ -244,6 +252,9 @@ function Library({
 
   // where things sit on screen, so the tour can point at them
   const top = insets.top + 12;
+  const bar = barLayout(screenW);
+  // the ribbon's tail hangs midway between Settings and the reading glass, on any width
+  const ribbonRight = Math.min(width * 0.4, SPINE + width - (bar.tailCenter + 8));
   const barY = screenH - BELOW + (BELOW - insets.bottom) / 2;
   const targets = useMemo<TourTargets>(
     () => ({
@@ -253,12 +264,12 @@ function Library({
       ],
       pageEdge: { x: SPINE + width * 0.85, y: top + height * 0.5 },
       tabs: { x: SPINE + width - 6, y: top + height * 0.5 },
-      ribbon: { x: SPINE + width - RIBBON_RIGHT - 8, y: top + height + 20 },
+      ribbon: { x: SPINE + width - ribbonRight - 8, y: top + height + 20 },
       seek: { x: 41, y: barY },
-      settings: { x: 150, y: barY },
+      settings: { x: bar.settingsCenter, y: barY },
       glass: { x: screenW - 35, y: barY },
     }),
-    [width, height, top, barY, screenW],
+    [width, height, top, barY, screenW, ribbonRight, bar.settingsCenter],
   );
 
   return (
@@ -270,7 +281,7 @@ function Library({
         {!trail && (
           <Ribbon
             bookHeight={height}
-            right={RIBBON_RIGHT}
+            right={ribbonRight}
             onPage={!coverShut && current === bookmark}
             onPress={() => book.current?.goTo(bookmark)}
             onLongPress={layBookmark}
@@ -294,6 +305,7 @@ function Library({
       {!coverShut && trail !== '' && (
         <View style={[styles.rail, { paddingBottom: insets.bottom }]}>
           <SeekRail
+            width={screenW}
             trail={trail}
             letters={trailLetters}
             count={trailRange.hi - trailRange.lo}
@@ -306,6 +318,7 @@ function Library({
       {!coverShut && trail === '' && (
         <BottomBar
           inset={insets.bottom}
+          compact={bar.compact}
           magnifying={magnifying}
           onSeek={setSeeking}
           onSettings={setTuning}
@@ -336,12 +349,14 @@ function Library({
 /** Seek, settings, and the reading glass, beneath the book. */
 const BottomBar = memo(function BottomBar({
   inset,
+  compact,
   magnifying,
   onSeek,
   onSettings,
   onGlass,
 }: {
   inset: number;
+  compact: boolean;
   magnifying: boolean;
   onSeek: (open: boolean) => void;
   onSettings: (open: boolean) => void;
@@ -354,11 +369,19 @@ const BottomBar = memo(function BottomBar({
           <Circle cx={12} cy={12} r={8.5} stroke={C.gold} strokeWidth={2.2} fill="rgba(201,162,74,0.12)" />
           <Line x1={18.5} y1={18.5} x2={27} y2={27} stroke={C.gold} strokeWidth={3.2} strokeLinecap="round" />
         </Svg>
-        <Text allowFontScaling={false} style={styles.glassLabel}>seek</Text>
+        {!compact && (
+          <Text allowFontScaling={false} style={styles.glassLabel}>
+            seek
+          </Text>
+        )}
       </Pressable>
       <Pressable onPress={() => onSettings(true)} style={styles.glass} hitSlop={12}>
         <Text allowFontScaling={false} style={styles.prefsIcon}>❧</Text>
-        <Text allowFontScaling={false} style={styles.glassLabel}>settings</Text>
+        {!compact && (
+          <Text allowFontScaling={false} style={styles.glassLabel}>
+            settings
+          </Text>
+        )}
       </Pressable>
       <Pressable onPress={() => onGlass((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
         <Svg width={34} height={34} viewBox="0 0 34 34">

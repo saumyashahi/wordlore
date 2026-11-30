@@ -1,4 +1,4 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GLASS_POWERS, type Settings, type Volume } from '../lib/settings';
 import { play } from '../lib/sound';
 import { C, F } from '../theme';
@@ -27,13 +27,16 @@ export function SettingsCard({
   onTour: () => void;
   onCloseBook: () => void;
 }) {
+  const { height } = useWindowDimensions();
   const update = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.dim} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable style={[styles.card, { maxHeight: height * 0.86 }]} onPress={() => {}}>
           <Paper seed={42} />
+          {/* scrolls when a short screen or large iOS text makes it taller than the screen */}
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} bounces={false}>
           <Text style={styles.title}>Preferences</Text>
           <View style={styles.rule} />
 
@@ -81,6 +84,7 @@ export function SettingsCard({
           <Pressable onPress={onClose} style={styles.done} hitSlop={10}>
             <Text style={styles.doneText}>close</Text>
           </Pressable>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -97,7 +101,8 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
 
 const styles = StyleSheet.create({
   dim: { flex: 1, backgroundColor: 'rgba(10,6,3,0.55)', justifyContent: 'center', padding: 24 },
-  card: { padding: 24, paddingTop: 20, overflow: 'hidden', borderRadius: 3, transform: [{ rotate: '0.8deg' }] },
+  card: { overflow: 'hidden', borderRadius: 3, transform: [{ rotate: '0.8deg' }] },
+  content: { padding: 24, paddingTop: 20 },
   title: { fontFamily: F.caps, fontSize: 26, color: C.ink, textAlign: 'center' },
   rule: { height: 1, backgroundColor: C.inkSoft, opacity: 0.45, marginTop: 6, marginBottom: 14 },
   label: { fontFamily: F.italic, fontSize: 16, color: C.inkSoft, marginTop: 10, marginBottom: 8 },

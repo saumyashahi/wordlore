@@ -29,7 +29,7 @@ type Step = { title: string; text: string; at?: keyof Omit<TourTargets, 'pageSwi
 const STEPS: Step[] = [
   { title: 'Turn the page', text: 'Draw a page aside from its right edge, as you would a real one. Or tap near the right edge to go on, the left edge to go back.', swipe: true },
   { title: 'The thumb index', text: 'Tap a letter cut into the edge of the book. Then choose the next letters below (m, a, n…) to close in on a word.', at: 'tabs' },
-  { title: 'The ribbon', text: 'Tap its tail to return to your place. Hold it to lay it on the page you are reading.', at: 'ribbon' },
+  { title: 'The ribbon', text: 'Tap its tail to return to your place. Long-press it to mark the page you are reading.', at: 'ribbon' },
   { title: 'Seek a word', text: 'Type a word and suggestions appear after every letter. Small slips of spelling are forgiven.', at: 'seek' },
   { title: 'The reading glass', text: 'Bring out the glass, then drag it over the page by its wooden handle. Tap the brass knob on the rim to change its power.', at: 'glass' },
   { title: 'Settings', text: 'The sound of the pages, playing on silent, gentle taps, and the power of the glass.', at: 'settings' },
