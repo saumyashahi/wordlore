@@ -2,10 +2,10 @@
 
 Data: English Wiktionary, extracted by kaikki.org (wiktextract), CC BY-SA 4.0 / GFDL.
       https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
-Word list: FrequencyWords en_50k (hermitdave, CC BY-SA 4.0), used to keep the book to words people meet.
+Word list: FrequencyWords en_full (hermitdave, CC BY-SA 4.0), used to rank words by how often people meet them.
 
 Usage:
-  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_50k.txt> <featured.json> <out.db>
+  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_full.txt> <featured.json> <out.db>
 """
 import gzip
 import json
@@ -134,17 +134,50 @@ def choose_senses(word, by_pos):
     return out
 
 
+TARGET_WORDS = 100_000
+LITERARY_WORDS = 12_000  # of the target: rare but well-documented words, beyond the frequency list
+LITERARY_RANK = 2_000_000
+
+
+def select_words(dump, rank):
+    """
+    First pass over the dump: every English lemma with at least one real, non-obsolete sense.
+    Keep the most frequent ones, plus a share of rarer words that Wiktionary documents well
+    (an origin and a pronunciation), preferring those with more senses.
+    """
+    meta = {}  # word -> [has_origin, has_ipa, senses, obsolete_only]
+    with gzip.open(dump, 'rt', encoding='utf-8') as f:
+        for line in f:
+            d = json.loads(line)
+            w = d.get('word')
+            if d.get('lang_code') != 'en' or d.get('pos') not in POS or not WORD_RE.match(w or ''):
+                continue
+            good = [s for s in d.get('senses', []) if good_sense(s)]
+            if not good:
+                continue
+            m = meta.setdefault(w, [False, False, 0, True])
+            m[0] |= bool(d.get('etymology_text'))
+            m[1] |= any('ipa' in x for x in d.get('sounds') or [])
+            m[2] += len(good)
+            m[3] &= all('obsolete' in (s.get('tags') or []) for s in good)
+    live = {w: m for w, m in meta.items() if not m[3]}
+    common = sorted((w for w in live if w in rank), key=rank.get)[: TARGET_WORDS - LITERARY_WORDS]
+    literary = sorted((w for w, m in live.items() if w not in rank and m[0] and m[1]), key=lambda w: -live[w][2])
+    print(f'{len(meta)} lemmas; {len(common)} common + {min(LITERARY_WORDS, len(literary))} literary')
+    return set(common) | set(literary[:LITERARY_WORDS])
+
+
 def main(dump, freq_path, featured_path, out_path):
-    wanted = set()
     rank = {}  # word -> position in the frequency list (0 = most common)
     with open(freq_path, encoding='utf-8') as f:
         for line in f:
             w = line.split(' ', 1)[0]
             if WORD_RE.match(w):
-                wanted.add(w)
                 rank.setdefault(w, len(rank))
     featured = {e['word']: e for e in json.load(open(featured_path, encoding='utf-8'))}
-    wanted |= set(featured)
+    wanted = select_words(dump, rank) | set(featured)
+    for i, w in enumerate(sorted((w for w in wanted if w not in rank), key=lambda w: w)):
+        rank[w] = LITERARY_RANK + i  # rare words sort after every common one in suggestions
 
     # word -> {ipa, ety, pos: {abbr: [all candidate glosses, in Wiktionary order]}}
     words = {}
@@ -191,10 +224,17 @@ def main(dump, freq_path, featured_path, out_path):
         text_len = len(w) + len(e['ipa'] or '') + sum(len(p) + sum(len(s) + 4 for s in ss) for p, ss in e['pos'])
         text_len += len(e['ety'] or '') + len(e.get('example') or '')
         # story words aren't common, but deserve to surface in suggestions
-        r = rank.get(w, 60000) if not e.get('featured') else min(rank.get(w, 8000), 8000)
+        r = rank[w] if not e.get('featured') else min(rank[w], 8000)
         rows.append((i, w, e['ipa'], body, e['ety'], e.get('example'), e.get('featured', 0), text_len, r))
     db.executemany('INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?)', rows)
     db.execute('CREATE UNIQUE INDEX entries_word ON entries(word)')
+    # the app needs every headword, length and rank at start-up: one row loads far faster than 100k
+    db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    db.executemany('INSERT INTO meta VALUES (?, ?)', [
+        ('words', '\n'.join(r[1] for r in rows)),
+        ('lens', ','.join(str(r[7]) for r in rows)),
+        ('ranks', ','.join(str(r[8]) for r in rows)),
+    ])
     db.commit()
     db.execute('VACUUM')
     db.close()

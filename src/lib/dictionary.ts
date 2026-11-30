@@ -16,8 +16,11 @@ type Row = Omit<Entry, 'body' | 'featured'> & { body: string; featured: number }
 export type Index = { words: string[]; lens: Int32Array; ranks: Int32Array };
 
 export async function loadIndex(db: SQLiteDatabase): Promise<Index> {
-  const rows = await db.getAllAsync<{ word: string; len: number; rank: number }>('SELECT word, len, rank FROM entries ORDER BY id');
-  return { words: rows.map((r) => r.word), lens: Int32Array.from(rows, (r) => r.len), ranks: Int32Array.from(rows, (r) => r.rank) };
+  // packed into one row at build time: one read and three splits beat fetching 100k rows
+  const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM meta');
+  const meta = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const numbers = (csv: string) => Int32Array.from(csv.split(','), Number);
+  return { words: meta.words.split('\n'), lens: numbers(meta.lens), ranks: numbers(meta.ranks) };
 }
 
 const cache = new Map<number, Entry[]>();

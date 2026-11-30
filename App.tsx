@@ -31,7 +31,7 @@ import { SeekRail } from './src/components/SeekRail';
 import { C, F } from './src/theme';
 
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
-const DB_NAME = 'wordlore-dictionary-3.db';
+const DB_NAME = 'wordlore-dictionary-4.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -90,7 +90,7 @@ function Loader() {
     loadBookmark().then(setBookmark);
     loadSettings().then(setSettings);
     // real entries from mid-alphabet make a representative sample for measuring line length
-    loadEntries(db, 9000, 9040).then((es) =>
+    loadEntries(db, 40000, 40040).then((es) =>
       setSample(
         es
           .map((e) => [e.word, e.ipa, ...e.body.flatMap(([pos, ss]) => [pos, ...ss.map((s, i) => `${i + 1}. ${s}`)]), e.ety && `[${e.ety}]`].filter(Boolean).join(' '))

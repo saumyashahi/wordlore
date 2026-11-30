@@ -1,6 +1,6 @@
 # Wordlore
 
-A dictionary you read like an old book: 26,000 words, fully offline, laid out in two columns on aged paper. Drag a page to turn it, tap the thumb-index tabs to riffle to a letter, and use the crimson ribbon to keep your place. Search is there too, tucked behind a magnifying glass.
+A dictionary you read like an old book: 100,000 words, fully offline, laid out in two columns on aged paper. Drag a page to turn it, tap the thumb-index tabs to riffle to a letter, and use the crimson ribbon to keep your place. Search is there too, tucked behind a magnifying glass.
 
 Built with Expo (SDK 58), React Native Reanimated, Gesture Handler, and expo-sqlite.
 
@@ -23,8 +23,8 @@ Then scan the QR code with Expo Go on your phone.
 
 ```sh
 curl -LO https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz   # ~530 MB
-curl -LO https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt
-python3 -I scripts/build_dictionary.py kaikki.org-dictionary-English.jsonl.gz en_50k.txt data/featured.json assets/dictionary.db
+curl -LO https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_full.txt
+python3 -I scripts/build_dictionary.py kaikki.org-dictionary-English.jsonl.gz en_full.txt data/featured.json assets/dictionary.db
 ```
 
 Bump `DB_NAME` in `App.tsx` after rebuilding so installed apps pick up the new file.
