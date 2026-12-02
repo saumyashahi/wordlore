@@ -43,7 +43,9 @@ export function SeekRail({
       <View style={styles.letters}>
         {letters.map((c) => (
           <Pressable key={c} onPress={() => onLetter(c)} style={({ pressed }) => [styles.tile, tileSize, pressed && styles.tilePressed]} hitSlop={2}>
-            <Text allowFontScaling={false} style={styles.tileText}>{c}</Text>
+            <Text allowFontScaling={false} style={styles.tileText}>
+              {c === ' ' ? '␣' : c}
+            </Text>
           </Pressable>
         ))}
         {letters.length === 0 && <Text style={styles.done}>that is as far as this word goes</Text>}

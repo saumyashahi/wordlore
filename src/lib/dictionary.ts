@@ -7,10 +7,12 @@ export type Entry = {
   body: [pos: string, senses: string[]][];
   ety: string | null;
   example: string | null;
-  featured: boolean;
+  featured: boolean; // a word with a story (❦)
+  modern: boolean; // a word of our own times (✧): AI terms, current slang
+  display: string | null; // headword as printed, when it isn't just the lowercase key ("LLM")
 };
 
-type Row = Omit<Entry, 'body' | 'featured'> & { body: string; featured: number };
+type Row = Omit<Entry, 'body' | 'featured' | 'modern'> & { body: string; featured: number };
 
 /** The headword list lives in memory (small); full entries are read from SQLite a page at a time. */
 export type Index = { words: string[]; lens: Int32Array; ranks: Int32Array };
@@ -36,7 +38,7 @@ export async function loadEntries(db: SQLiteDatabase, from: number, to: number):
   const hit = cachedEntries(from, to);
   if (hit) return hit;
   const rows = await db.getAllAsync<Row>('SELECT * FROM entries WHERE id >= ? AND id < ? ORDER BY id', from, to);
-  const entries = rows.map((r) => ({ ...r, body: JSON.parse(r.body), featured: r.featured === 1 }));
+  const entries = rows.map((r) => ({ ...r, body: JSON.parse(r.body), featured: r.featured === 1, modern: r.featured === 2 }));
   if (cache.size >= CACHE_PAGES) cache.delete(cache.keys().next().value!);
   cache.set(from, entries);
   return entries;

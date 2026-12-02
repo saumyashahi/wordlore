@@ -55,6 +55,7 @@ const HOW_TO: [string, string][] = [
   ['Settings', 'page sounds, silent mode, gentle taps, the glass, and this tour again.'],
   ['Close the book', 'turn back past the title page, or choose it in Settings.'],
   ['❦', 'marks a word with a story worth stopping for.'],
+  ['✧', 'marks a word of our own times: AI terms and the slang of now.'],
 ];
 
 function Preface({ number }: { number: number }) {

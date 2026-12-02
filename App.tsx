@@ -11,6 +11,7 @@ import { EBGaramond_400Regular } from '@expo-google-fonts/eb-garamond/400Regular
 import { EBGaramond_400Regular_Italic } from '@expo-google-fonts/eb-garamond/400Regular_Italic';
 import { EBGaramond_700Bold } from '@expo-google-fonts/eb-garamond/700Bold';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
+import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
@@ -32,8 +33,12 @@ import { ReadingGlass } from './src/components/ReadingGlass';
 import { GuideTour, type TourTargets } from './src/components/GuideTour';
 import { C, F } from './src/theme';
 
+// keep the leather launch screen up until the book is laid out, then fade it away
+SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ fade: true, duration: 400 });
+
 // bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
-const DB_NAME = 'wordlore-dictionary-4.db';
+const DB_NAME = 'wordlore-dictionary-5.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -181,6 +186,10 @@ function Library({
   const [tuning, setTuning] = useState(false);
   const [magnifying, setMagnifying] = useState(false);
   const [touring, setTouring] = useState(false);
+
+  useEffect(() => {
+    SplashScreen.hideAsync(); // the cover is on screen: the launch screen can go
+  }, []);
 
   // callbacks stay identical across page turns, so memoized controls don't redraw
   const onSettle = useCallback((page: number) => {

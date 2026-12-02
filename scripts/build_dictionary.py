@@ -5,7 +5,11 @@ Data: English Wiktionary, extracted by kaikki.org (wiktextract), CC BY-SA 4.0 / 
 Word list: FrequencyWords en_full (hermitdave, CC BY-SA 4.0), used to rank words by how often people meet them.
 
 Usage:
-  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_full.txt> <featured.json> <out.db>
+  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_full.txt> <featured.json> <modern.json> <out.db>
+
+modern.json holds words of our own times (AI terms, current slang) with definitions written for
+this book: new words get their own entries; a new sense of an old word is added beside its
+traditional ones, labelled '(AI)' or '(slang)'.
 """
 import gzip
 import json
@@ -167,7 +171,35 @@ def select_words(dump, rank):
     return set(common) | set(literary[:LITERARY_WORDS])
 
 
-def main(dump, freq_path, featured_path, out_path):
+MODERN_RANK = 9000  # modern words surface in suggestions like fairly common ones
+
+
+def add_modern(words, rank, modern):
+    for m in modern:
+        w = m['word']
+        if m.get('add_sense') and w in words:
+            # keep the traditional first meaning first; the modern sense comes second
+            sense = [f"({m['label']}) {x}" for x in m['senses']]
+            group = next((g for g in words[w]['pos'] if g[0] == m['pos']), None)
+            if group:
+                group[1] = group[1][:1] + sense + group[1][1:2]
+            else:
+                words[w]['pos'].insert(1, [m['pos'], sense])
+            words[w]['modern'] = True
+            continue
+        base = words.get(w, {})
+        words[w] = {
+            'ipa': base.get('ipa') or m.get('say'),
+            'ety': m.get('origin') or base.get('ety'),
+            'pos': [[m['pos'], m['senses']]],
+            'example': m.get('example'),
+            'modern': True,
+            'display': m.get('display'),
+        }
+        rank[w] = min(rank.get(w, MODERN_RANK), MODERN_RANK)
+
+
+def main(dump, freq_path, featured_path, modern_path, out_path):
     rank = {}  # word -> position in the frequency list (0 = most common)
     with open(freq_path, encoding='utf-8') as f:
         for line in f:
@@ -175,7 +207,8 @@ def main(dump, freq_path, featured_path, out_path):
             if WORD_RE.match(w):
                 rank.setdefault(w, len(rank))
     featured = {e['word']: e for e in json.load(open(featured_path, encoding='utf-8'))}
-    wanted = select_words(dump, rank) | set(featured)
+    modern = json.load(open(modern_path, encoding='utf-8'))
+    wanted = select_words(dump, rank) | set(featured) | {m['word'] for m in modern}
     for i, w in enumerate(sorted((w for w in wanted if w not in rank), key=lambda w: w)):
         rank[w] = LITERARY_RANK + i  # rare words sort after every common one in suggestions
 
@@ -198,6 +231,8 @@ def main(dump, freq_path, featured_path, out_path):
     for w, e in words.items():
         e['pos'] = choose_senses(w, e['pos'])
 
+    add_modern(words, rank, modern)
+
     for w, fe in featured.items():
         words[w] = {
             'ipa': words.get(w, {}).get('ipa'),
@@ -214,7 +249,7 @@ def main(dump, freq_path, featured_path, out_path):
     db.execute(
         'CREATE TABLE entries (id INTEGER PRIMARY KEY, word TEXT NOT NULL, ipa TEXT, body TEXT NOT NULL,'
         ' ety TEXT, example TEXT, featured INTEGER NOT NULL DEFAULT 0, len INTEGER NOT NULL,'
-        ' rank INTEGER NOT NULL)'
+        ' rank INTEGER NOT NULL, display TEXT)'  # featured: 1 = a word with a story, 2 = a word of our times
     )
     rows = []
     for i, w in enumerate(sorted(words)):
@@ -225,8 +260,9 @@ def main(dump, freq_path, featured_path, out_path):
         text_len += len(e['ety'] or '') + len(e.get('example') or '')
         # story words aren't common, but deserve to surface in suggestions
         r = rank[w] if not e.get('featured') else min(rank[w], 8000)
-        rows.append((i, w, e['ipa'], body, e['ety'], e.get('example'), e.get('featured', 0), text_len, r))
-    db.executemany('INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?)', rows)
+        mark = 1 if e.get('featured') else 2 if e.get('modern') else 0
+        rows.append((i, w, e['ipa'], body, e['ety'], e.get('example'), mark, text_len, r, e.get('display')))
+    db.executemany('INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?,?)', rows)
     db.execute('CREATE UNIQUE INDEX entries_word ON entries(word)')
     # the app needs every headword, length and rank at start-up: one row loads far faster than 100k
     db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
@@ -242,4 +278,4 @@ def main(dump, freq_path, featured_path, out_path):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

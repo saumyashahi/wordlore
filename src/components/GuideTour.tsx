@@ -33,7 +33,7 @@ const STEPS: Step[] = [
   { title: 'Seek a word', text: 'Type a word and suggestions appear after every letter. Small slips of spelling are forgiven.', at: 'seek' },
   { title: 'The reading glass', text: 'Bring out the glass, then drag it over the page by its wooden handle. Tap the brass knob on the rim to change its power.', at: 'glass' },
   { title: 'Settings', text: 'The sound of the pages, playing on silent, gentle taps, and the power of the glass.', at: 'settings' },
-  { title: 'One more thing', text: 'Words marked ❦ carry a story worth stopping for. Happy wandering.' },
+  { title: 'One more thing', text: 'Words marked ❦ carry a story worth stopping for; ✧ marks words of our own times, from AI to skibidi. Happy wandering.' },
 ];
 
 /**

@@ -85,12 +85,13 @@ function EntryText({ entry, highlighted, charWidth, styles }: { entry: Entry; hi
     <View style={styles.entry}>
       {highlighted && (
         <View style={styles.highlight}>
-          <Highlight width={(entry.word.length + 1) * charWidth * 1.12} height={styles.text.lineHeight + 3} />
+          <Highlight width={((entry.display ?? entry.word).length + 1) * charWidth * 1.12} height={styles.text.lineHeight + 3} />
         </View>
       )}
       <Text allowFontScaling={false} style={styles.text}>
         {entry.featured && <Text style={styles.fleuron}>❦ </Text>}
-        <Text style={styles.head}>{entry.word}</Text>
+        {entry.modern && <Text style={styles.fleuron}>✧ </Text>}
+        <Text style={styles.head}>{entry.display ?? entry.word}</Text>
         {!!entry.ipa && <Text style={styles.ipa}> {entry.ipa}</Text>}
         {entry.body.map(([pos, senses], p) => (
           <Text key={p}>
