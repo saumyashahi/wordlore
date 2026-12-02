@@ -4,25 +4,26 @@ A dictionary you read like an old book: 100,000 words, fully offline, laid out i
 
 Built with Expo (SDK 58), React Native Reanimated, Gesture Handler, and expo-sqlite.
 
-## Run
+## Try it on your phone
 
-```sh
-npm install
-npx expo start
-```
+**Android:** download the latest **Wordlore .apk** from [Releases](https://github.com/saumyashahi/wordlore/releases/latest)
+on your phone and open it (allow installing unknown apps when asked).
 
-Then scan the QR code with Expo Go on your phone.
+**iPhone (or Android) with a computer:** run it yourself with the free Expo Go app.
 
-## Web version
+1. Install [Node.js 22](https://nodejs.org) on your computer and **Expo Go** on your phone (App Store / Play Store).
+2. In a terminal:
+   ```sh
+   git clone https://github.com/saumyashahi/wordlore.git
+   cd wordlore
+   npm install
+   npx expo start
+   ```
+3. Scan the QR code with the iPhone camera (or from Expo Go on Android). Phone and computer must be on the
+   same Wi-Fi. If it can't connect, check that a VPN isn't blocking it.
 
-Live at https://saumyashahi.github.io/wordlore/app/ (works on iPhone: Share → Add to Home Screen).
-
-```sh
-sh scripts/build_web.sh <python-with-pillow>   # writes docs/app/, served by GitHub Pages
-```
-
-On the web the dictionary is served as small files (`scripts/export_web_data.py`) fetched as pages come near,
-instead of the SQLite file the phone apps bundle.
+The first load takes a minute while the app is bundled. For the smoothest feel, run
+`npx expo start --no-dev --minify` instead.
 
 ## How the book works
 

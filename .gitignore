@@ -40,5 +40,3 @@ yarn-error.*
 /ios
 /android
 
-# the web build keeps its fonts under assets/node_modules/: publish them (GitHub Pages serves docs/)
-!docs/app/assets/node_modules/
