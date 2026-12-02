@@ -313,6 +313,7 @@ function Library({
           <Ribbon
             bookHeight={height}
             left={RIBBON_LEFT}
+            page={current}
             onPage={!coverShut && current === bookmark}
             onPress={() => book.current?.goTo(bookmark)}
             onLongPress={layBookmark}

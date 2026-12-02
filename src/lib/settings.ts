@@ -14,7 +14,7 @@ export type Settings = {
 export const GLASS_POWERS = [1.5, 2, 2.5, 3]; // presets offered in Settings
 
 export const VOLUME_LEVELS: Record<Volume, number> = { off: 0, soft: 0.35, medium: 0.7, loud: 1 };
-export const DEFAULT_SETTINGS: Settings = { volume: 'loud', playInSilentMode: false, haptics: true, glassZoom: 2, toured: false };
+export const DEFAULT_SETTINGS: Settings = { volume: 'soft', playInSilentMode: false, haptics: true, glassZoom: 2, toured: false };
 
 const KEY = 'wordlore.settings.v1';
 let current: Settings = DEFAULT_SETTINGS;
