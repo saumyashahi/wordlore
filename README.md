@@ -13,6 +13,17 @@ npx expo start
 
 Then scan the QR code with Expo Go on your phone.
 
+## Web version
+
+Live at https://saumyashahi.github.io/wordlore/app/ (works on iPhone: Share → Add to Home Screen).
+
+```sh
+sh scripts/build_web.sh <python-with-pillow>   # writes docs/app/, served by GitHub Pages
+```
+
+On the web the dictionary is served as small files (`scripts/export_web_data.py`) fetched as pages come near,
+instead of the SQLite file the phone apps bundle.
+
 ## How the book works
 
 - `assets/dictionary.db` is a bundled SQLite file. The app keeps only the headword list in memory and reads full entries a page at a time.

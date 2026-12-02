@@ -1,5 +1,5 @@
 import { memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 // per-weight imports, so only the faces we use are bundled
@@ -10,13 +10,15 @@ import { Caveat_500Medium } from '@expo-google-fonts/caveat/500Medium';
 import { EBGaramond_400Regular } from '@expo-google-fonts/eb-garamond/400Regular';
 import { EBGaramond_400Regular_Italic } from '@expo-google-fonts/eb-garamond/400Regular_Italic';
 import { EBGaramond_700Bold } from '@expo-google-fonts/eb-garamond/700Bold';
-import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { findWord, loadEntries, loadIndex, nextLetters, prefixRange, type Index } from './src/lib/dictionary';
 import { DictionaryContext } from './src/lib/context';
+import { SourceProvider, useSource } from './src/lib/source';
+import { useScreen } from './src/lib/screen';
+import { measureCharsPerLine } from './src/lib/measure';
 import { columnWidth, FRONT_PAGES, pageOfEntry, paginate, typeScale, type Layout } from './src/lib/layout';
 import { loadBookmark, saveBookmark, type Bookmark } from './src/lib/storage';
 import { preloadSounds } from './src/lib/sound';
@@ -37,8 +39,6 @@ import { C, F } from './src/theme';
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 400 });
 
-// bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one
-const DB_NAME = 'wordlore-dictionary-5.db';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -60,16 +60,24 @@ export default function App() {
         <View style={styles.desk}>
           <Image source={require('./assets/textures/desk.jpg')} style={[StyleSheet.absoluteFill, styles.deskImage]} resizeMode="cover" />
           {fontsLoaded && (
-            <Suspense fallback={null}>
-              <SQLiteProvider databaseName={DB_NAME} assetSource={{ assetId: require('./assets/dictionary.db') }} useSuspense>
-                <Loader />
-              </SQLiteProvider>
-            </Suspense>
+            <Column>
+              <Suspense fallback={null}>
+                <SourceProvider>
+                  <Loader />
+                </SourceProvider>
+              </Suspense>
+            </Column>
           )}
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** On phones the book fills the screen; in a browser it sits in a centred, phone-sized column. */
+function Column({ children }: { children: React.ReactNode }) {
+  const { width } = useScreen();
+  return <View style={[styles.column, Platform.OS === 'web' && { width, alignSelf: 'center' }]}>{children}</View>;
 }
 
 const SPINE = 10;
@@ -90,21 +98,26 @@ function barLayout(screenW: number) {
 
 function useBookSize() {
   const insets = useSafeAreaInsets();
-  const { width: screenW, height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useScreen();
   return { width: screenW - SPINE - FORE_EDGE, height: screenH - insets.top - insets.bottom - BELOW - 12 };
 }
 
 /** Reads the headword index, measures how the type sets on this screen, then lays out the book. */
 function Loader() {
-  const db = useSQLiteContext();
+  const db = useSource();
   const { width, height } = useBookSize();
-  const { width: screenW, fontScale } = useWindowDimensions();
+  const { width: screenW, fontScale } = useScreen();
   const scale = typeScale(screenW, fontScale);
   const [index, setIndex] = useState<Index | null>(null);
   const [sample, setSample] = useState<string | null>(null);
   // measured per type scale: if the reader changes their iOS text size, the book is set again
   const [measured, setMeasured] = useState<{ scale: number; charsPerLine: number } | null>(null);
-  const charsPerLine = measured?.scale === scale ? measured.charsPerLine : null;
+  // the web measures with a canvas at once; phones lay a sample out and read back its lines
+  const measuredNow = useMemo(
+    () => (sample ? measureCharsPerLine(sample, ENTRY_TEXT.fontFamily, ENTRY_TEXT.fontSize * scale, columnWidth(width, scale)) : null),
+    [sample, scale, width],
+  );
+  const charsPerLine = measuredNow ?? (measured?.scale === scale ? measured.charsPerLine : null);
   const [bookmark, setBookmark] = useState<Bookmark | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
 
@@ -165,7 +178,7 @@ function Library({
   height: number;
 }) {
   const insets = useSafeAreaInsets();
-  const { width: screenW, height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useScreen();
   const count = FRONT_PAGES + layout.pages.length + 1; // + colophon
   const toPage = useCallback(
     (b: Bookmark) => ('entry' in b ? pageOfEntry(layout, b.entry) : Math.min(b.front, count - 1)),
@@ -285,7 +298,16 @@ function Library({
     <View style={{ flex: 1, paddingTop: top }}>
       <View style={{ marginLeft: SPINE, width, height }}>
         <View style={[styles.spine, { height }]} />
-        <Book ref={book} count={count} initialPage={bookmark} width={width} height={height} highlight={highlight} onSettle={onSettle} onPastStart={closeBook} />
+        <Book
+          ref={book}
+          count={count}
+          initialPage={bookmark}
+          width={width}
+          height={height}
+          highlight={highlight} onSettle={onSettle}
+          onPastStart={closeBook}
+          interactive={!touring && !seeking && !tuning}
+        />
         <ThumbIndex height={height} onTab={onTab} />
         {!trail && (
           <Ribbon
@@ -406,6 +428,7 @@ const BottomBar = memo(function BottomBar({
 const styles = StyleSheet.create({
   desk: { flex: 1, backgroundColor: C.desk },
   deskImage: { width: '100%', height: '100%' },
+  column: { flex: 1 },
   measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   spine: {
     position: 'absolute',

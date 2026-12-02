@@ -1,4 +1,4 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
+import type { Row, Source } from './source-types';
 
 export type Entry = {
   id: number;
@@ -12,15 +12,13 @@ export type Entry = {
   display: string | null; // headword as printed, when it isn't just the lowercase key ("LLM")
 };
 
-type Row = Omit<Entry, 'body' | 'featured' | 'modern'> & { body: string; featured: number };
 
 /** The headword list lives in memory (small); full entries are read from SQLite a page at a time. */
 export type Index = { words: string[]; lens: Int32Array; ranks: Int32Array };
 
-export async function loadIndex(db: SQLiteDatabase): Promise<Index> {
-  // packed into one row at build time: one read and three splits beat fetching 100k rows
-  const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM meta');
-  const meta = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+export async function loadIndex(src: Source): Promise<Index> {
+  // packed into one record at build time: one read and three splits beat fetching 100k rows
+  const meta = await src.index();
   const numbers = (csv: string) => Int32Array.from(csv.split(','), Number);
   return { words: meta.words.split('\n'), lens: numbers(meta.lens), ranks: numbers(meta.ranks) };
 }
@@ -34,11 +32,10 @@ export function cachedEntries(from: number, to: number): Entry[] | null {
   return hit && hit.length === to - from ? hit : null;
 }
 
-export async function loadEntries(db: SQLiteDatabase, from: number, to: number): Promise<Entry[]> {
+export async function loadEntries(src: Source, from: number, to: number): Promise<Entry[]> {
   const hit = cachedEntries(from, to);
   if (hit) return hit;
-  const rows = await db.getAllAsync<Row>('SELECT * FROM entries WHERE id >= ? AND id < ? ORDER BY id', from, to);
-  const entries = rows.map((r) => ({ ...r, body: JSON.parse(r.body), featured: r.featured === 1, modern: r.featured === 2 }));
+  const entries = (await src.range(from, to)).map(toEntry);
   if (cache.size >= CACHE_PAGES) cache.delete(cache.keys().next().value!);
   cache.set(from, entries);
   return entries;
@@ -139,16 +136,16 @@ function editDistance(a: string, b: string, limit: number): number {
 }
 
 /** Part of speech and first sense for a handful of entries, for suggestion previews. */
-export async function loadPreviews(db: SQLiteDatabase, ids: number[]): Promise<Map<number, string>> {
-  if (!ids.length) return new Map();
-  const rows = await db.getAllAsync<{ id: number; body: string }>(
-    `SELECT id, body FROM entries WHERE id IN (${ids.map(() => '?').join(',')})`,
-    ...ids,
-  );
+export async function loadPreviews(src: Source, ids: number[]): Promise<Map<number, string>> {
+  const rows = await src.byIds(ids);
   return new Map(
     rows.map((r) => {
       const [[pos, senses]] = JSON.parse(r.body) as Entry['body'];
       return [r.id, `${pos} ${senses[0]}`];
     }),
   );
+}
+
+function toEntry(r: Row): Entry {
+  return { ...r, body: JSON.parse(r.body), featured: r.featured === 1, modern: r.featured === 2 };
 }

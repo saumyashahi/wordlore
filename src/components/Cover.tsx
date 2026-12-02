@@ -26,6 +26,8 @@ export function Cover({
   onClosed?: () => void;
 }) {
   const turn = useSharedValue(closing ? 1 : 0);
+  // WORDLORE is 8 capitals: fit them inside the gilt frame (about 100pt of margin and frame)
+  const titleSize = Math.min(44, (width - 100) / 7.4);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
@@ -76,7 +78,8 @@ export function Cover({
           <View style={styles.frame}>
             <View style={styles.innerFrame}>
               <Text style={styles.ornament}>❦</Text>
-              <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+              {/* sized from the cover's width: browsers ignore adjustsFontSizeToFit */}
+              <Text style={[styles.title, { fontSize: titleSize, letterSpacing: titleSize * 0.13 }]} numberOfLines={1}>
                 WORDLORE
               </Text>
               <View style={styles.bar} />

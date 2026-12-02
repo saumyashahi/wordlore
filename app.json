@@ -30,7 +30,13 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Wordlore",
+      "shortName": "Wordlore",
+      "description": "An Old School Dictionary: 100,000 words in a book you read like an old one.",
+      "themeColor": "#2c160c",
+      "backgroundColor": "#2c160c"
     },
     "plugins": [
       "expo-audio",
@@ -51,6 +57,9 @@
       "eas": {
         "projectId": "598a2a4b-ea24-4a5c-b09c-e9be7a5d33b9"
       }
+    },
+    "experiments": {
+      "baseUrl": "/wordlore/app"
     }
   }
 }

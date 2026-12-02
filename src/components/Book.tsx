@@ -30,6 +30,8 @@ type Props = {
   onSettle?: (page: number) => void;
   /** turning back past the first page: close the book */
   onPastStart?: () => void;
+  /** false while a card, slip or tour is over the book, so touches meant for it never turn pages */
+  interactive?: boolean;
 };
 
 const RIFFLE_LEAVES = 6; // blank leaves that fly past when jumping far
@@ -45,7 +47,17 @@ const TAP_TILT = -0.14; // how far up the bottom corner lifts on a tapped turn (
  * the fold machinery; the pages beneath are plain views. Leaves are memoized, so a
  * settled turn mounts one new page and leaves the rest untouched.
  */
-export const Book = memo(function Book({ ref, count, initialPage, width, height, highlight, onSettle, onPastStart }: Props) {
+export const Book = memo(function Book({
+  ref,
+  count,
+  initialPage,
+  width,
+  height,
+  highlight,
+  onSettle,
+  onPastStart,
+  interactive = true,
+}: Props) {
   const last = count - 1;
   const pos = useSharedValue(initialPage);
   const base = useSharedValue(initialPage);
@@ -118,6 +130,7 @@ export const Book = memo(function Book({ ref, count, initialPage, width, height,
   const pastStart = useCallback(() => onPastStart?.(), [onPastStart]);
 
   const pan = usePanGesture({
+    enabled: interactive,
     activeOffsetX: [-10, 10],
     onBegin: (e) => {
       'worklet';
@@ -158,6 +171,7 @@ export const Book = memo(function Book({ ref, count, initialPage, width, height,
 
   // Kindle-style: tap the outer third to turn forward, the inner third to turn back
   const tap = useTapGesture({
+    enabled: interactive,
     onActivate: (e) => {
       'worklet';
       if (e.x > width * 0.68) scheduleOnRN(step, 1);

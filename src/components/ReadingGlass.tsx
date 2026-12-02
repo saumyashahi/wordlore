@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -61,6 +61,10 @@ export function ReadingGlass({
   const live = useSharedValue(zoom);
   const turned = useSharedValue(0); // the knob's own rotation, radians
   const lastAngle = useSharedValue(0);
+  // Phones set the page again at the glass's power, which keeps type sharp. Browsers round small type
+  // to the pixel grid, so a re-set page wraps differently from the one beneath and drifts out of
+  // line; they redraw scaled text sharply anyway, so there the glass scales the page as it is.
+  const base = RESET_TYPE ? zoom : 1;
   const [turning, setTurning] = useState<number | null>(null); // the step shown while the screw turns
 
   useEffect(() => {
@@ -127,9 +131,9 @@ export function ReadingGlass({
     transform: [{ translateX: x.get() - R }, { translateY: y.get() - R }, { scale: 0.6 + 0.4 * shown.get() }],
   }));
   // the enlarged page, slid so the point under the lens centre sits at the centre
-  // (between steps, the page set at `zoom` is scaled by live/zoom until the new setting is drawn)
+  // (between steps, the page set at `base` is scaled by live/base until the new setting is drawn)
   const view = useAnimatedStyle(() => ({
-    transform: [{ translateX: R - x.get() * live.get() }, { translateY: R - y.get() * live.get() }, { scale: live.get() / zoom }],
+    transform: [{ translateX: R - x.get() * live.get() }, { translateY: R - y.get() * live.get() }, { scale: live.get() / base }],
   }));
 
   const dict = layout.pages[k - FRONT_PAGES];
@@ -162,12 +166,12 @@ export function ReadingGlass({
       </GestureDetector>
 
       <View style={styles.lens} pointerEvents="none">
-        <Animated.View style={[styles.view, { width: width * zoom, height: height * zoom }, view]}>
+        <Animated.View style={[styles.view, { width: width * base, height: height * base }, view]}>
           <Paper seed={k} />
           {dict ? (
-            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={layout.scale * zoom} />
+            <DictPage page={dict} folio={k + 1} highlight={highlight} zoom={layout.scale * base} />
           ) : (
-            <View style={[styles.scaled, { width, height, transform: [{ scale: zoom }] }]}>
+            <View style={[styles.scaled, { width, height, transform: [{ scale: base }] }]}>
               <BookPage k={k} />
             </View>
           )}
@@ -219,6 +223,7 @@ export function ReadingGlass({
   );
 }
 
+const RESET_TYPE = Platform.OS !== 'web';
 const X0 = { x: 0, y: 0 };
 const X1 = { x: 1, y: 0 };
 const RIDGES = Array.from({ length: 20 }, (_, i) => (i / 20) * 2 * Math.PI);
