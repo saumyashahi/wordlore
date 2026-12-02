@@ -21,7 +21,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.saumyashahi.wordlore"
+      "package": "com.saumyashahi.wordlore",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,6 +45,12 @@
           "backgroundColor": "#2c160c"
         }
       ]
-    ]
+    ],
+    "owner": "saumyashahi",
+    "extra": {
+      "eas": {
+        "projectId": "598a2a4b-ea24-4a5c-b09c-e9be7a5d33b9"
+      }
+    }
   }
 }
