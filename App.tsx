@@ -418,6 +418,9 @@ const BottomBar = memo(function BottomBar({
       <Pressable onPress={() => onGlass((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
         <Svg width={34} height={34} viewBox="0 0 34 34">
           <Circle cx={13} cy={13} r={9.5} stroke={C.gold} strokeWidth={magnifying ? 3.4 : 2.4} fill={magnifying ? 'rgba(201,162,74,0.35)' : 'rgba(201,162,74,0.12)'} />
+          {/* a plus in the lens: this glass magnifies, the one by Seek searches */}
+          <Line x1={8.5} y1={13} x2={17.5} y2={13} stroke={C.gold} strokeWidth={2.2} strokeLinecap="round" />
+          <Line x1={13} y1={8.5} x2={13} y2={17.5} stroke={C.gold} strokeWidth={2.2} strokeLinecap="round" />
           <Line x1={20} y1={20} x2={31} y2={31} stroke="#6b4226" strokeWidth={5} strokeLinecap="round" />
           <Line x1={20} y1={20} x2={31} y2={31} stroke={C.gold} strokeWidth={1.4} strokeLinecap="round" />
         </Svg>
