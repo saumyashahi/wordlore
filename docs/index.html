@@ -4,27 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wordlore: An Old School Dictionary</title>
-<link rel="stylesheet" href="style.css">
+<meta name="description" content="A dictionary you read like an old book. Pages that fold, a silk ribbon, a brass reading glass, and a new Mystery Word sealed each day. 100,000 words, offline, no ads.">
+<meta property="og:title" content="Wordlore: An Old School Dictionary">
+<meta property="og:description" content="A dictionary you read like an old book. 100,000 words, offline, no ads.">
+<meta property="og:image" content="https://saumyashahi.github.io/wordlore/media/poster.jpg">
+<meta name="theme-color" content="#2c160c">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+
+<header class="hero">
+  <div class="hero-text">
+    <img class="hero-icon" src="media/icon.png" alt="" width="96" height="96">
+    <h1 class="gilt">Wordlore</h1>
+    <p class="subtitle">An Old School Dictionary</p>
+    <p class="story">I was reading a book and hit a word I didn't know. I searched it online, and missed the feel of
+      flipping through a real dictionary. So I made one: a dictionary you read like an old book.</p>
+    <div class="actions">
+      <a class="button gold" href="https://github.com/saumyashahi/wordlore/releases/latest">Download for Android</a>
+      <a class="button quiet" href="https://github.com/saumyashahi/wordlore#try-it">iPhone: run it with Expo Go</a>
+    </div>
+    <p class="facts">100,000 words · fully offline · no ads, no tracking · free</p>
+  </div>
+  <figure class="film">
+    <video id="film" src="media/wordlore-demo.mp4" poster="media/poster.jpg" autoplay muted loop playsinline preload="metadata"></video>
+    <button id="sound" class="sound" aria-label="Turn sound on">♪ sound on</button>
+  </figure>
+</header>
+
 <main>
-  <h1>Wordlore</h1>
-  <p class="sub">An Old School Dictionary</p>
-  <hr class="rule">
-  <p>A dictionary you read like an old book: one hundred thousand words, fully offline, set in two columns on aged
-  paper. Draw the pages aside to turn them, thumb the index cut into the edge, keep your place with a silk ribbon,
-  and slide a brass reading glass over anything small.</p>
-  <p>Words marked ❦ carry a story worth stopping for; ✧ marks words of our own times, from <em>agentic</em> to
-  <em>skibidi</em>.</p>
-  <h2>Try it</h2>
-  <p><strong><a href="https://github.com/saumyashahi/wordlore/releases/latest">Download for Android</a></strong>
-  (install file; allow installing unknown apps when asked).</p>
-  <p>On iPhone: run it from the <a href="https://github.com/saumyashahi/wordlore#try-it-on-your-phone">source code</a>
-  with the free Expo Go app.</p>
-  <h2>Pages</h2>
-  <p><a href="privacy.html">Privacy policy</a> · <a href="https://github.com/saumyashahi/wordlore">Source code</a> ·
-  <a href="https://github.com/saumyashahi/wordlore/issues">Questions and feedback</a></p>
-  <p class="fleuron">❦</p>
+
+  <section class="turn">
+    <div class="section-head">
+      <h2>Turn a page</h2>
+      <p>Drag a page aside from its edge, or tap it. This little book has four leaves; the app has seven thousand.</p>
+    </div>
+    <div class="book" id="book" aria-label="A small sample of the dictionary; click or drag to turn">
+      <div class="leaf-stack">
+        <div class="page last">
+          <div class="entry center">
+            <p class="ornament">❦</p>
+            <p class="big">The whole book is waiting</p>
+            <p><a class="inline" href="https://github.com/saumyashahi/wordlore/releases/latest">Download for Android →</a></p>
+          </div>
+        </div>
+        <div class="leaf" data-n="3"><div class="front">
+          <p class="guide"><span>skibidi</span><span>V–S</span><span>vibe coding</span></p>
+          <p class="entry"><b>✧ vibe coding</b> <span class="ipa">/ˈvaɪb ˈkoʊ.dɪŋ/</span> <i>n.</i> Making software by describing what you want to an AI and accepting the code it writes, often without reading it closely. <i>“He built the app in a weekend of vibe coding.”</i> <span class="ety">[Coined by the computer scientist Andrej Karpathy in February 2025.]</span></p>
+          <p class="entry"><b>✧ skibidi</b> <span class="ipa">/ˈskɪ.bɪ.di/</span> <i>adj.</i> A nonsense word used playfully, meaning good, bad or simply weird, depending on who says it. <span class="ety">[Popularized by Skibidi Toilet, a web series begun in 2023.]</span></p>
+          <p class="folio">4</p>
+        </div><div class="back"></div></div>
+        <div class="leaf" data-n="2"><div class="front">
+          <p class="guide"><span>petrichor</span><span>P–Q</span><span>quixotic</span></p>
+          <p class="entry"><b>❦ petrichor</b> <span class="ipa">/ˈpɛt.ɹɪ.kɔː/</span> <i>n.</i> The pleasant earthy smell after rain falls on dry ground. <i>“The petrichor rose from the warm stones.”</i> <span class="ety">[Gk. petra, “stone” + ichōr, the fluid in the veins of the gods. Coined in 1964.]</span></p>
+          <p class="entry"><b>❦ quixotic</b> <span class="ipa">/kwɪkˈsɒtɪk/</span> <i>adj.</i> Exceedingly idealistic; unrealistic and impractical. <span class="ety">[From Don Quixote, the dreaming knight of Cervantes.]</span></p>
+          <p class="folio">3</p>
+        </div><div class="back"></div></div>
+        <div class="leaf" data-n="1"><div class="front">
+          <p class="guide"><span>halcyon</span><span>H–S</span><span>serendipity</span></p>
+          <p class="entry"><b>❦ halcyon</b> <span class="ipa">/ˈhælsi.ən/</span> <i>adj.</i> Denoting a past time that was idyllically happy and calm. <span class="ety">[Gk. alkyōn, the kingfisher, fabled to calm the sea while it nested.]</span></p>
+          <p class="entry"><b>❦ serendipity</b> <span class="ipa">/ˌsɛɹ.ənˈdɪp.ɪ.ti/</span> <i>n.</i> The finding of happy things by chance. <i>“By pure serendipity, they met again in Lisbon.”</i> <span class="ety">[Coined in 1754 by Horace Walpole, after the tale “The Three Princes of Serendip”.]</span></p>
+          <p class="folio">2</p>
+        </div><div class="back"></div></div>
+        <div class="leaf" data-n="0"><div class="front title-page">
+          <p class="the">The</p>
+          <p class="name">Wordlore</p>
+          <p class="sub">An Old School Dictionary</p>
+          <p class="ornament">❦</p>
+          <p class="hint">draw the page aside to begin →</p>
+        </div><div class="back"></div></div>
+      </div>
+      <div class="ribbon" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="glass-demo">
+    <div class="section-head">
+      <h2>A brass reading glass</h2>
+      <p>For the small print. Move over the page; in the app you slide it by its handle and turn its screw to zoom.</p>
+    </div>
+    <div class="fine-print" id="fine">
+      <div class="fine-text" id="fineText">
+        <p><b>lethargy</b> /ˈlɛθ.ə.dʒi/ <i>n.</i> A lack of energy and enthusiasm. <i>“The lethargy of a Sunday afternoon.”</i> [Gk. lēthargia, from lēthē, “forgetfulness”.] <b>luminous</b> /ˈluː.mɪ.nəs/ <i>adj.</i> Full of or giving off light. <i>“A luminous full moon.”</i> [L. luminosus, from lumen, “light”.] <b>melancholy</b> /ˈmɛlənkəli/ <i>n.</i> A deep, pensive, long-lasting sadness. [Gk. melankholia, “black bile”, once thought to cause gloom.] <b>mercurial</b> /mɜːˈkjʊə.ɹi.əl/ <i>adj.</i> Subject to sudden changes of mood. [L. mercurialis, “of Mercury”, the swift messenger god.] <b>nostalgia</b> /nɒˈstæl.dʒə/ <i>n.</i> A sentimental longing for the past. [Gk. nostos, “homecoming” + algos, “pain”. Coined in 1688 for homesick soldiers.] <b>oblivion</b> /əˈblɪv.i.ən/ <i>n.</i> The state of being forgotten or unaware. [L. oblivio, from oblivisci, “to forget”.] <b>panic</b> /ˈpæn.ɪk/ <i>n.</i> Sudden uncontrollable fear. [Gk. panikos, “of Pan”, the god whose cry spread terror in lonely places.] <b>reverie</b> /ˈɹɛv.ə.ɹi/ <i>n.</i> A state of being pleasantly lost in one's thoughts. [Fr. rêverie, from rêver, “to dream”.] <b>tantalize</b> /ˈtæn.tə.laɪz/ <i>v.</i> To torment with the sight of something out of reach. [Gk. Tantalos, doomed to stand beneath fruit and in water forever beyond his grasp.] <b>wanderlust</b> /ˈwɒn.də.lʌst/ <i>n.</i> A strong desire to travel. [Ger. wandern, “to hike” + Lust, “desire”.] <b>zephyr</b> /ˈzɛf.ə/ <i>n.</i> A soft, gentle breeze. [Gk. Zephyros, god of the west wind.]</p>
+      </div>
+      <div class="lens" id="lens" aria-hidden="true"><div class="lens-view" id="lensView"></div></div>
+    </div>
+  </section>
+
+  <section class="mystery">
+    <div class="section-head">
+      <h2>The Mystery Word</h2>
+      <p>Each day a word is sealed in wax. Take its clues one at a time; guess it to break the seal.</p>
+    </div>
+    <div class="sealed" id="sealed">
+      <p class="clue-label">Its shape</p><p class="clue">n. · 9 letters · _ _ _ _ _ _ _ _ _</p>
+      <p class="clue-label">Its origin</p><p class="clue">Greek “stone” + the fluid in the veins of the gods. Coined in 1964.</p>
+      <p class="clue-label">Its meaning</p><p class="clue">The pleasant earthy smell after rain falls on dry ground.</p>
+      <button class="seal" id="seal" aria-label="Break the seal"><span class="half l">W</span><span class="half r">W</span></button>
+      <p class="reveal" id="reveal">petrichor</p>
+      <p class="tap" id="tapHint">tap the seal to break it</p>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="card"><svg viewBox="0 0 48 48"><path d="M8 6h26l6 6v30H8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M40 30 28 42V30z" fill="currentColor" opacity=".5"/></svg><h3>Pages that fold</h3><p>Peel a corner back with your finger; the crease, the shadow and the sound of real paper.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><rect x="10" y="6" width="26" height="36" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="38" cy="12" r="3"/><circle cx="38" cy="21" r="3"/><circle cx="38" cy="30" r="3"/></g></svg><h3>A thumb index</h3><p>Tap M, then A, then N: the book riffles closer with every letter.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><path d="M18 4v40l5-6 5 6V4" fill="none" stroke="currentColor" stroke-width="2"/></svg><h3>A silk ribbon</h3><p>Long-press to mark a page; it lies down the gutter and hangs out the bottom, like a diary's.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M29 29l12 12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M15 20h10M20 15v10" stroke="currentColor" stroke-width="2"/></svg><h3>A reading glass</h3><p>Slide it by its wooden handle; circle the brass screw to zoom from 1.2× to 3.5×.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M28 28l12 12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><h3>Seek</h3><p>Suggestions after every letter, and small slips of spelling forgiven.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="currentColor" opacity=".7"/><circle cx="24" cy="24" r="10" fill="none" stroke="#f0e2c2" stroke-width="1.5"/></svg><h3>The Mystery Word</h3><p>A new word sealed each day, guessed from its shape, its origin and its meaning.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><text x="24" y="33" font-size="26" text-anchor="middle" fill="currentColor">❦</text></svg><h3>Words with stories</h3><p>86,000 origins, from Old Norse to Arabic. Words marked ❦ are worth stopping for.</p></div>
+    <div class="card"><svg viewBox="0 0 48 48"><text x="24" y="33" font-size="26" text-anchor="middle" fill="currentColor">✧</text></svg><h3>Words of our times</h3><p>From <i>agentic</i> and <i>vibe coding</i> to <i>rizz</i> and <i>skibidi</i>.</p></div>
+  </section>
+
+  <section class="try">
+    <h2 class="gilt">Try it free</h2>
+    <div class="actions">
+      <a class="button gold" href="https://github.com/saumyashahi/wordlore/releases/latest">Download for Android</a>
+      <a class="button quiet" href="https://github.com/saumyashahi/wordlore#try-it">iPhone: run it with Expo Go</a>
+    </div>
+    <p class="facts">Android: open the downloaded file and allow “install unknown apps”. No permissions, no data collected.</p>
+  </section>
+
 </main>
+
+<footer>
+  <p><a href="https://github.com/saumyashahi/wordlore">Source code</a> · <a href="privacy.html">Privacy</a> ·
+    <a href="https://github.com/saumyashahi/wordlore/issues">Feedback</a></p>
+  <p class="credits">Definitions from Wiktionary (CC BY-SA 4.0) and Open English WordNet (CC BY 4.0). Page sounds by Kenney (CC0).
+    Fonts: IM Fell English and EB Garamond (SIL OFL).</p>
+</footer>
+
+<script src="site.js"></script>
 </body>
 </html>
