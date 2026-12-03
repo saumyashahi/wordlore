@@ -3,16 +3,20 @@
 Data: English Wiktionary, extracted by kaikki.org (wiktextract), CC BY-SA 4.0 / GFDL.
       https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
 Word list: FrequencyWords en_full (hermitdave, CC BY-SA 4.0), used to rank words by how often people meet them.
+Definitions for nouns, verbs, adjectives and adverbs: Open English WordNet 2025 (CC BY 4.0),
+      https://github.com/globalwordnet/english-wordnet, whose senses come most-common first.
 
 Usage:
-  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_full.txt> <featured.json> <modern.json> <out.db>
+  python3 -I scripts/build_dictionary.py <kaikki-en.jsonl.gz> <en_full.txt> <featured.json> <modern.json> <english-wordnet-2025.xml.gz> <out.db>
 
 modern.json holds words of our own times (AI terms, current slang) with definitions written for
 this book: new words get their own entries; a new sense of an old word is added beside its
 traditional ones, labelled '(AI)' or '(slang)'.
 """
 import gzip
+import xml.etree.ElementTree as ET
 import json
+import random
 import os
 import re
 import sqlite3
@@ -28,6 +32,7 @@ MAX_GLOSS = 100
 MAX_ETY = 120
 SKIP_TAGS = {'form-of', 'alt-of', 'misspelling', 'abbreviation', 'initialism', 'acronym', 'vulgar', 'offensive', 'slur', 'derogatory'}
 WORD_RE = re.compile(r'^[a-z]{1,24}$')
+DATED_TAGS = {'archaic', 'obsolete', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'poetic'}
 
 
 def clip(text, limit):
@@ -171,6 +176,107 @@ def select_words(dump, rank):
     return set(common) | set(literary[:LITERARY_WORDS])
 
 
+WN_POS = {'n': 'n.', 'v': 'v.', 'a': 'adj.', 's': 'adj.', 'r': 'adv.'}
+MAX_EXAMPLE = 60  # a WordNet example is added only when the entry has none and it is this short
+
+
+def load_wordnet(path):
+    """word -> {pos abbreviation: [(definition, example)]}, senses in WordNet's order (most common first)."""
+    synsets, entries = {}, []
+    with gzip.open(path, 'rb') as f:
+        for _, el in ET.iterparse(f, events=('end',)):
+            if el.tag == 'Synset':
+                d = el.find('Definition')
+                ex = el.find('Example')
+                synsets[el.get('id')] = (d.text if d is not None else None, ex.text if ex is not None else None)
+                el.clear()
+            elif el.tag == 'LexicalEntry':
+                lemma = el.find('Lemma')
+                entries.append((lemma.get('writtenForm'), lemma.get('partOfSpeech'), [s.get('synset') for s in el.findall('Sense')]))
+                el.clear()
+    out = {}
+    for form, pos, senses in entries:
+        if pos not in WN_POS:
+            continue
+        group = out.setdefault(form.lower(), {}).setdefault(WN_POS[pos], [])
+        group.extend(synsets[s] for s in senses if s in synsets and synsets[s][0])
+    return out
+
+
+def wn_gloss(text):
+    """WordNet writes 'having the skill to do something'; print it as a dictionary sentence."""
+    text = clip(text.strip().rstrip(';'), MAX_GLOSS)
+    m = re.match(r'^(\([^)]*\)\s*)?(.)', text)
+    if m:
+        i = m.start(2)
+        text = text[:i] + text[i].upper() + text[i + 1:]
+    return text if text.endswith(('.', '…', '?', '!')) else text + '.'
+
+
+def weak(gloss, word):
+    """A definition a reader would stumble on: cut off, circular, or a wall of text."""
+    return gloss.endswith('…') or circular(gloss, word) or len(gloss) > 95
+
+
+STOP = set('a an the of or and to in on by for with as at from that which who is are be being its it this any one can about into such used usually especially other some more has have having'.split())
+
+
+def keywords(text):
+    """Content words, roughly stemmed, for judging whether two definitions mean the same thing."""
+    return {w[:5] for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP and len(w) > 2}
+
+
+def best_match(gloss, options, taken):
+    """The WordNet definition that shares the most meaning with a Wiktionary one, if any shares enough."""
+    want = keywords(gloss)
+    scored = []
+    for i, (d, _) in enumerate(options):
+        if i in taken:
+            continue
+        have = keywords(d)
+        overlap = len(want & have) / max(1, min(len(want), len(have)))
+        scored.append((overlap, i))
+    best = max(scored, default=(0, None))
+    return best[1] if best[0] >= 0.3 else None
+
+
+def apply_wordnet(words, wordnet):
+    """
+    WordNet's sense order isn't by frequency (this edition has no usage counts), so Wiktionary keeps
+    its order: each Wiktionary sense is swapped for the WordNet definition that means the same thing,
+    when one does and Wiktionary's is weak. A part of speech with a single WordNet meaning takes it.
+    """
+    replaced = 0
+    for w, e in words.items():
+        wn = wordnet.get(w)
+        if not wn:
+            continue
+        changed = False
+        for group in e['pos']:
+            abbr, senses = group
+            options = wn.get(abbr)
+            if not options:
+                continue
+            # one WordNet meaning can't be the wrong one: take it if it matches, or if Wiktionary's is cut off
+            if len(options) == 1 and senses and (senses[0].endswith('…') or best_match(senses[0], options, set()) is not None):
+                group[1] = [wn_gloss(options[0][0])]
+                changed = True
+                continue
+            taken, out = set(), []
+            for g in senses:
+                i = best_match(g, options, taken) if weak(g, w) else None
+                if i is not None:
+                    taken.add(i)
+                    out.append(wn_gloss(options[i][0]))
+                    changed = True
+                elif not weak(g, w) or not out:
+                    out.append(g)  # keep Wiktionary's when it reads well, or when it's all we have
+            group[1] = out
+        if changed:
+            replaced += 1
+    return replaced
+
+
 MODERN_RANK = 9000  # modern words surface in suggestions like fairly common ones
 
 
@@ -199,7 +305,7 @@ def add_modern(words, rank, modern):
         rank[w] = min(rank.get(w, MODERN_RANK), MODERN_RANK)
 
 
-def main(dump, freq_path, featured_path, modern_path, out_path):
+def main(dump, freq_path, featured_path, modern_path, wordnet_path, out_path):
     rank = {}  # word -> position in the frequency list (0 = most common)
     with open(freq_path, encoding='utf-8') as f:
         for line in f:
@@ -220,7 +326,10 @@ def main(dump, freq_path, featured_path, modern_path, out_path):
             w = d.get('word')
             if w not in wanted or d.get('lang_code') != 'en' or d.get('pos') not in POS:
                 continue
-            glosses = [clip(s['glosses'][-1], MAX_GLOSS) for s in d.get('senses', []) if good_sense(s)]
+            good = [x for x in d.get('senses', []) if good_sense(x)]
+            # current senses first; archaic, dated, rare and the like after them
+            good.sort(key=lambda x: bool(set(x.get('tags') or []) & DATED_TAGS))
+            glosses = [clip(x['glosses'][-1], MAX_GLOSS) for x in good]
             if not glosses:
                 continue
             e = words.setdefault(w, {'ipa': None, 'ety': None, 'pos': {}})
@@ -231,6 +340,7 @@ def main(dump, freq_path, featured_path, modern_path, out_path):
     for w, e in words.items():
         e['pos'] = choose_senses(w, e['pos'])
 
+    print(f'WordNet definitions for {apply_wordnet(words, load_wordnet(wordnet_path))} words')
     add_modern(words, rank, modern)
 
     for w, fe in featured.items():
@@ -266,10 +376,21 @@ def main(dump, freq_path, featured_path, modern_path, out_path):
     db.execute('CREATE UNIQUE INDEX entries_word ON entries(word)')
     # the app needs every headword, length and rank at start-up: one row loads far faster than 100k
     db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    # the Mystery Word pool: familiar-but-interesting single words with an origin worth a clue,
+    # shuffled once (fixed seed) so each day brings a different one
+    journey = re.compile(r'\b(Latin|Greek|Old Norse|Old French|Arabic|Persian|Sanskrit|Hindi|Italian|Spanish|'
+                         r'Portuguese|Dutch|Old English|Nahuatl|Malay|Turkish|Hebrew|Japanese|Chinese|Czech|Gaulish)\b')
+    giveaway = re.compile(r'\+|equivalent to|surface analysis|Unknown|uncertain|named after|eponym', re.I)
+    pool = [r[0] for r in rows
+            if r[6] != 2 and re.fullmatch(r'[a-z]{5,12}', r[1]) and r[4] and len(r[4]) >= 60
+            and (r[6] == 1 or (3000 <= r[8] <= 60000 and journey.search(r[4]) and not giveaway.search(r[4])))]
+    random.Random(2026).shuffle(pool)
+    print(f'{len(pool)} mystery words')
     db.executemany('INSERT INTO meta VALUES (?, ?)', [
         ('words', '\n'.join(r[1] for r in rows)),
         ('lens', ','.join(str(r[7]) for r in rows)),
         ('ranks', ','.join(str(r[8]) for r in rows)),
+        ('mystery', ','.join(map(str, pool))),
     ])
     db.commit()
     db.execute('VACUUM')
@@ -278,4 +399,4 @@ def main(dump, freq_path, featured_path, modern_path, out_path):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:7])

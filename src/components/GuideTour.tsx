@@ -22,6 +22,7 @@ export type TourTargets = {
   seek: Point;
   settings: Point;
   glass: Point;
+  mystery: Point;
 };
 
 type Step = { title: string; text: string; at?: keyof Omit<TourTargets, 'pageSwipe'>; swipe?: boolean };
@@ -32,6 +33,7 @@ const STEPS: Step[] = [
   { title: 'The ribbon', text: 'Tap its tail to return to your place. Long-press it to mark the page you are reading.', at: 'ribbon' },
   { title: 'Seek a word', text: 'Type a word and suggestions appear after every letter. Small slips of spelling are forgiven.', at: 'seek' },
   { title: 'The reading glass', text: 'Bring out the glass, then drag it over the page by its wooden handle. Tap the brass knob on the rim to change its power.', at: 'glass' },
+  { title: 'The Mystery Word', text: 'Each day a word is sealed in wax. Take clues one at a time (its shape, its origin, its meaning) and guess it to break the seal.', at: 'mystery' },
   { title: 'Settings', text: 'The sound of the pages, playing on silent, gentle taps, and the power of the glass.', at: 'settings' },
   { title: 'One more thing', text: 'Words marked ❦ carry a story worth stopping for; ✧ marks words of our own times, from AI to skibidi. Happy wandering.' },
 ];

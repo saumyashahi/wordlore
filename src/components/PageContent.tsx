@@ -38,6 +38,7 @@ function Colophon({ number }: { number: number }) {
         This volume holds {index.words.length.toLocaleString('en')} words.{'\n\n'}
         Definitions and origins are drawn from Wiktionary, the free dictionary, by way of kaikki.org, and are shared
         under the Creative Commons Attribution-ShareAlike licence (CC BY-SA 4.0).{'\n\n'}
+        Many definitions are drawn from Open English WordNet (CC BY 4.0).{'\n\n'}
         The choice of words follows the FrequencyWords lists of Hermit Dave (CC BY-SA 4.0).{'\n\n'}
         The sounds of turning leaves were recorded by Kenney Vleugels and given to the public domain (CC0).
       </Text>
@@ -52,6 +53,7 @@ const HOW_TO: [string, string][] = [
   ['Ribbon', 'tap its tail to return to your place; long-press it to mark this page.'],
   ['Seek', 'type a word; suggestions follow every letter, and slips of spelling are forgiven.'],
   ['Reading glass', 'tap the glass at the lower right, drag it by its handle, and turn its brass knob for more power.'],
+  ['Mystery Word', 'tap the wax seal: a new sealed word each day, guessed from its clues.'],
   ['Settings', 'page sounds, silent mode, gentle taps, the glass, and this tour again.'],
   ['Close the book', 'turn back past the title page, or choose it in Settings.'],
   ['❦', 'marks a word with a story worth stopping for.'],
@@ -89,6 +91,6 @@ const styles = StyleSheet.create({
   hint: { fontFamily: F.hand, fontSize: 20, color: C.inkFaint, position: 'absolute', bottom: 40 },
   prefaceTitle: { fontFamily: F.caps, fontSize: 28, color: C.ink, textAlign: 'center' },
   colophon: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.inkSoft, textAlign: 'center' },
-  howTo: { fontFamily: F.text, fontSize: 15.5, lineHeight: 21, color: C.ink, marginBottom: 9 },
+  howTo: { fontFamily: F.text, fontSize: 14.5, lineHeight: 19.5, color: C.ink, marginBottom: 7 },
   howToHead: { fontFamily: F.textBold, color: C.rubric },
 });

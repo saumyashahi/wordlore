@@ -14,13 +14,18 @@ export type Entry = {
 
 
 /** The headword list lives in memory (small); full entries are read from SQLite a page at a time. */
-export type Index = { words: string[]; lens: Int32Array; ranks: Int32Array };
+export type Index = { words: string[]; lens: Int32Array; ranks: Int32Array; mystery: Int32Array };
 
 export async function loadIndex(src: Source): Promise<Index> {
   // packed into one record at build time: one read and three splits beat fetching 100k rows
   const meta = await src.index();
   const numbers = (csv: string) => Int32Array.from(csv.split(','), Number);
-  return { words: meta.words.split('\n'), lens: numbers(meta.lens), ranks: numbers(meta.ranks) };
+  return {
+    words: meta.words.split('\n'),
+    lens: numbers(meta.lens),
+    ranks: numbers(meta.ranks),
+    mystery: meta.mystery ? numbers(meta.mystery) : new Int32Array(),
+  };
 }
 
 const cache = new Map<number, Entry[]>();

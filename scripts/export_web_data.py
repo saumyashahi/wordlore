@@ -16,7 +16,7 @@ con = sqlite3.connect(db)
 os.makedirs(os.path.join(out, 'e'), exist_ok=True)
 meta = dict(con.execute('SELECT key, value FROM meta'))
 with open(os.path.join(out, 'meta.json'), 'w', encoding='utf-8') as f:
-    json.dump({k: meta[k] for k in ('words', 'lens', 'ranks')}, f, ensure_ascii=False, separators=(',', ':'))
+    json.dump({k: meta[k] for k in ('words', 'lens', 'ranks', 'mystery') if k in meta}, f, ensure_ascii=False, separators=(',', ':'))
 rows = con.execute('SELECT id, word, ipa, body, ety, example, featured, display FROM entries ORDER BY id').fetchall()
 for n in range(0, len(rows), CHUNK):
     with open(os.path.join(out, 'e', f'{n // CHUNK}.json'), 'w', encoding='utf-8') as f:

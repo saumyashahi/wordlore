@@ -4,7 +4,7 @@ import type { PackedIndex, Row, Source } from './source-types';
 
 // Phones read the dictionary from a bundled SQLite file (the web build uses source.web.tsx).
 // Bump the file name whenever assets/dictionary.db is rebuilt, so phones copy the new one.
-const DB_NAME = 'wordlore-dictionary-5.db';
+const DB_NAME = 'wordlore-dictionary-6.db';
 
 export function SourceProvider({ children }: { children: ReactNode }) {
   return (

@@ -11,7 +11,7 @@ export type Row = {
 };
 
 /** The packed headword index: newline-joined words, comma-joined lengths and ranks. */
-export type PackedIndex = { words: string; lens: string; ranks: string };
+export type PackedIndex = { words: string; lens: string; ranks: string; mystery?: string };
 
 /** Where the dictionary's entries come from. */
 export interface Source {

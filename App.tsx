@@ -32,6 +32,10 @@ import { SearchSlip, type SearchOutcome } from './src/components/SearchSlip';
 import { ThumbIndex } from './src/components/ThumbIndex';
 import { SeekRail } from './src/components/SeekRail';
 import { ReadingGlass } from './src/components/ReadingGlass';
+import { MysteryCard } from './src/components/MysteryCard';
+import { loadMystery, mysteryId, saveMystery, today, type MysteryState } from './src/lib/mystery';
+import { useDictionary } from './src/lib/context';
+import type { Entry } from './src/lib/dictionary';
 import { GuideTour, type TourTargets } from './src/components/GuideTour';
 import { C, F } from './src/theme';
 
@@ -84,7 +88,7 @@ const SPINE = 10;
 const FORE_EDGE = 20;
 const BELOW = 92;
 // below this width the bottom bar shows icons only, so its buttons all fit
-const COMPACT_WIDTH = 360;
+const COMPACT_WIDTH = 380;
 // the ribbon is bound in at the spine and lies down the inner margin, clear of the text
 const RIBBON_LEFT = 3;
 // the bar starts this far in, leaving room for the ribbon's tail to hang by the spine
@@ -93,7 +97,9 @@ const BAR_LEFT = 64;
 /** Where the bar's buttons sit, so the tour can point at them. */
 function barLayout(screenW: number) {
   const compact = screenW < COMPACT_WIDTH;
-  return { compact, seekCenter: BAR_LEFT + 15, settingsCenter: compact ? BAR_LEFT + 30 + 28 + 12 : BAR_LEFT + 124 };
+  const settingsCenter = compact ? BAR_LEFT + 30 + 28 + 12 : BAR_LEFT + 124;
+  const settingsRight = compact ? BAR_LEFT + 30 + 28 + 24 : BAR_LEFT + 30 + 8 + 32 + 28 + 24 + 8 + 58;
+  return { compact, seekCenter: BAR_LEFT + 15, settingsCenter, mysteryCenter: settingsRight + 28 + 15 };
 }
 
 function useBookSize() {
@@ -199,6 +205,29 @@ function Library({
   const [tuning, setTuning] = useState(false);
   const [magnifying, setMagnifying] = useState(false);
   const [touring, setTouring] = useState(false);
+  const { db } = useDictionary();
+  const [mystery, setMystery] = useState<MysteryState | null>(null);
+  const [mysteryEntry, setMysteryEntry] = useState<Entry | null>(null);
+  const [unsealing, setUnsealing] = useState(false);
+
+  // today's sealed word, and how far the reader got with it
+  useEffect(() => {
+    const day = today();
+    loadMystery(day).then(setMystery);
+    const id = mysteryId(index, day);
+    if (id !== null) loadEntries(db, id, id + 1).then((es) => setMysteryEntry(es[0] ?? null));
+  }, [db, index]);
+  const changeMystery = useCallback((s: MysteryState) => {
+    setMystery(s);
+    saveMystery(s);
+  }, []);
+  const turnToMystery = useCallback(
+    (e: Entry) => {
+      setUnsealing(false);
+      setHighlight({ word: e.word, page: pageOfEntry(layout, e.id) });
+    },
+    [layout],
+  );
 
   useEffect(() => {
     SplashScreen.hideAsync(); // the cover is on screen: the launch screen can go
@@ -290,8 +319,9 @@ function Library({
       seek: { x: bar.seekCenter, y: barY },
       settings: { x: bar.settingsCenter, y: barY },
       glass: { x: screenW - 35, y: barY },
+      mystery: { x: bar.mysteryCenter, y: barY },
     }),
-    [width, height, top, barY, screenW, bar.seekCenter, bar.settingsCenter],
+    [width, height, top, barY, screenW, bar.seekCenter, bar.settingsCenter, bar.mysteryCenter],
   );
 
   return (
@@ -306,7 +336,7 @@ function Library({
           height={height}
           highlight={highlight} onSettle={onSettle}
           onPastStart={closeBook}
-          interactive={!touring && !seeking && !tuning}
+          interactive={!touring && !seeking && !tuning && !unsealing}
         />
         <ThumbIndex height={height} onTab={onTab} />
         {!trail && (
@@ -355,9 +385,21 @@ function Library({
           onSeek={setSeeking}
           onSettings={setTuning}
           onGlass={setMagnifying}
+          mysteryPending={!!mystery && !mystery.revealed}
+          onMystery={setUnsealing}
         />
       )}
       {touring && <GuideTour targets={targets} screenHeight={screenH} onDemoTurn={demoTurn} onDone={endTour} />}
+      {mystery && (
+        <MysteryCard
+          visible={unsealing}
+          entry={mysteryEntry}
+          state={mystery}
+          onChange={changeMystery}
+          onClose={() => setUnsealing(false)}
+          onTurnTo={turnToMystery}
+        />
+      )}
       <SearchSlip visible={seeking} onClose={() => setSeeking(false)} onSeek={seek} />
       <SettingsCard
         visible={tuning}
@@ -386,10 +428,14 @@ const BottomBar = memo(function BottomBar({
   onSeek,
   onSettings,
   onGlass,
+  mysteryPending,
+  onMystery,
 }: {
   inset: number;
   compact: boolean;
   magnifying: boolean;
+  mysteryPending: boolean;
+  onMystery: (open: boolean) => void;
   onSeek: (open: boolean) => void;
   onSettings: (open: boolean) => void;
   onGlass: (update: (m: boolean) => boolean) => void;
@@ -414,6 +460,15 @@ const BottomBar = memo(function BottomBar({
             settings
           </Text>
         )}
+      </Pressable>
+      {/* today's Mystery Word: a wax seal, with a gold dot until it has been opened today */}
+      <Pressable onPress={() => onMystery(true)} style={styles.glass} hitSlop={12}>
+        <Svg width={30} height={30} viewBox="0 0 30 30">
+          <Circle cx={15} cy={15} r={12} fill="#8f1d1d" />
+          <Circle cx={15} cy={15} r={12} fill="none" stroke="#5e0e13" strokeWidth={2} strokeDasharray="2 2" />
+          <Circle cx={15} cy={15} r={7.5} fill="none" stroke="#c2444a" strokeWidth={1} />
+          {mysteryPending && <Circle cx={25} cy={5} r={4} fill={C.gold} stroke={C.desk} strokeWidth={1.5} />}
+        </Svg>
       </Pressable>
       <Pressable onPress={() => onGlass((m) => !m)} style={[styles.glass, styles.loupe]} hitSlop={12}>
         <Svg width={34} height={34} viewBox="0 0 34 34">
