@@ -6,9 +6,8 @@ place, a brass reading glass magnifies the small print, and a new Mystery Word i
 
 ## Try it
 
-**Android:** on your phone, download the latest `.apk` from
-[Releases](https://github.com/saumyashahi/wordlore/releases/latest), open it, and allow
-"install unknown apps" when asked.
+**Android:** on your phone, tap [**Download Wordlore.apk**](https://github.com/saumyashahi/wordlore/releases/latest/download/Wordlore.apk),
+open the file, and allow "install unknown apps" when asked.
 
 **iPhone (or Android) using a computer:**
 
